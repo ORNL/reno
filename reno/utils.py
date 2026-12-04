@@ -326,6 +326,13 @@ def is_static(  # noqa: C901
     return True
 
 
+def esc_latex(text: str) -> str:
+    r"""Escape any latex special characters of the string so it can be rendered
+    correctly inside of a \text block.
+    """
+    return text.replace("_", "\\_").replace("%", "\\%")
+
+
 def latex_name(name: str, cmd: str = "text") -> str:
     """Wrap a reference name in a latex string, correctly escaping anything as
     necessary.

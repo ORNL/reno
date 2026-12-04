@@ -25,7 +25,7 @@ import reno
 from reno.components import Flow, Scalar, Stock, Variable
 from reno.interactive_latex import InteractiveLatex
 from reno.parser import parse
-from reno.utils import latex_eqline_wrap, latex_eqline_wrap_doc
+from reno.utils import esc_latex, latex_eqline_wrap, latex_eqline_wrap_doc
 
 
 def _create_seq_line_collection(
@@ -879,9 +879,7 @@ class ModelLatex:
 
                 if ref.doc is not None and self.show_docs:
                     string += latex_eqline_wrap_doc(
-                        ref.name.replace("_", "\\_")
-                        + ": "
-                        + ref.doc.replace("_", "\\_"),
+                        esc_latex(ref.name) + ": " + esc_latex(ref.doc),
                         highlight,
                     )
             else:
@@ -892,9 +890,7 @@ class ModelLatex:
 
                 string += latex_eqline_wrap(equation_str, highlight)
                 if ref.doc is not None and self.show_docs:
-                    string += latex_eqline_wrap_doc(
-                        ref.doc.replace("_", "\\_"), highlight
-                    )
+                    string += latex_eqline_wrap_doc(esc_latex(ref.doc), highlight)
 
         string += "\\end{align*}$"
         return string
