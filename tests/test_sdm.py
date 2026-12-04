@@ -5,9 +5,11 @@ import os
 import pytest
 
 import reno
-from reno.components import Flow, Metric, Piecewise, Scalar, Stock, TimeRef, Variable
+from reno.components import Flow, Metric, Scalar, Stock, TimeRef, Variable
 from reno.model import Model
 from reno.pymc import find_historical_tracked_refs
+
+import reno as r
 
 
 def test_tub_against_insight_maker():
@@ -20,7 +22,7 @@ def test_tub_against_insight_maker():
     m = Model("tub", steps=7)
     m.water = Stock()
     m.faucet = Flow(
-        Piecewise([m.water + 5, Scalar(0)], [t <= Scalar(4), t > Scalar(4)])
+        r.piecewise([m.water + 5, Scalar(0)], [t <= Scalar(4), t > Scalar(4)])
     )
     m.drain = Flow(Scalar(2))
 

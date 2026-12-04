@@ -3,8 +3,10 @@
 import pytest
 
 from reno import ops, parser
-from reno.components import Distribution, Flow, Piecewise, Scalar, Stock, Variable
+from reno.components import Distribution, Flow, Scalar, Stock, Variable
 from reno.model import Model
+
+import reno as r
 
 
 @pytest.mark.parametrize(
@@ -135,7 +137,7 @@ def test_prefix_parsing_w_piecewise_example():
     m = Model()
     m.decision = Variable(ops.Bernoulli(0.5))
     m.f = Flow(
-        Piecewise(
+        r.piecewise(
             [Scalar(100), Scalar(0)],
             [ops.eq(m.decision, Scalar(1)), ops.eq(m.decision, Scalar(0))],
         )
