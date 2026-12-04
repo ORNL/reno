@@ -1813,7 +1813,7 @@ def Piecewise(*args, **kwargs):  # noqa: ANN201, ANN002, ANN003
     from warnings import warn
 
     warn(
-        "The Piecewise component class is deprecated, use the `piecewise` class from ops instead.",
+        "The Piecewise component class is deprecated, replace `r.Piecewise` with `r.piecewise`",
         DeprecationWarning,
         stacklevel=2,
     )
