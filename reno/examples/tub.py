@@ -20,7 +20,7 @@ with tub:
 
     faucet >> water_level >> drain
 
-    faucet.eq = r.Piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
+    faucet.eq = r.piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
     drain.eq = r.sin(t) + 2
     drain.min = 0
     drain.max = water_level
