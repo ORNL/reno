@@ -15,12 +15,10 @@ def test_tub_against_insight_maker():
     should match what insight maker outputs, to verify that our n+1, n, n-1
     functionality for various eval'd objects is working as expected."""
 
-    t = TimeRef()
-
     m = Model("tub", steps=7)
     m.water = Stock()
     m.faucet = Flow(
-        Piecewise([m.water + 5, Scalar(0)], [t <= Scalar(4), t > Scalar(4)])
+        Piecewise([m.water + 5, Scalar(0)], [m.t <= Scalar(4), m.t > Scalar(4)])
     )
     m.drain = Flow(Scalar(2))
 

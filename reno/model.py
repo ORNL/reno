@@ -163,8 +163,17 @@ class Model:
         """Running a sample will track the current index here, specifically so that list distributions
         can determine which value to return."""
 
+        self._timeref: reno.components.TimeRef = None
+
         if Model.get_context() is not None:
             Model.get_context()._unnamed_references.append(self)
+
+    @property
+    def t(self) -> reno.components.TimeRef:
+        """Access an equation reference to the current simulation timestep."""
+        if self._timeref is None:
+            self._timeref = reno.components.TimeRef()
+        return self._timeref
 
     @property
     def groups(self) -> dict[str, reno.components.TrackedReference]:
@@ -262,10 +271,10 @@ class Model:
                 for comp in self.stocks + self.flows + self.vars + self.metrics
             ]
             and not isinstance(getattr(self, name), reno.components.EquationPart)
+            and name not in ["_timeref"]  # have to allow this class to set some stuff
         ):
             raise AttributeError(
-                f"Overriding a class attribute '{name}' with a reno component {value}. Use a different name to avoid breaking things on the model.",
-                name=name,
+                f"Overriding a class attribute '{name}' with a reno component. Use a different name to avoid breaking things on the model.",
             )
 
         # Any refs/metrics/models assigned as an attribute should also be added
