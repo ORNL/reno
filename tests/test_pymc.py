@@ -10,8 +10,9 @@ from pytensor.ifelse import ifelse  # noqa: F401
 import pandas as pd
 
 from reno import ops
-from reno.components import Flow, Metric, Piecewise, Scalar, Stock, TimeRef, Variable
+from reno.components import Flow, Metric, Scalar, Stock, TimeRef, Variable
 from reno.model import Model
+import reno as r
 
 
 def test_tub_against_base_reno():
@@ -22,7 +23,7 @@ def test_tub_against_base_reno():
     m = Model("tub", steps=7)
     m.water = Stock()
     m.faucet = Flow(
-        Piecewise([m.water + 5, Scalar(0.0)], [m.t <= Scalar(4), m.t > Scalar(4)])
+        r.piecewise([m.water + 5, Scalar(0.0)], [m.t <= Scalar(4), m.t > Scalar(4)])
     )
     m.drain = Flow(Scalar(2))
 
@@ -65,7 +66,7 @@ def test_pymc_str_equiv_to_pymc_model():
     m = Model("tub", steps=7)
     m.water = Stock()
     m.faucet = Flow(
-        Piecewise([m.water + 5, Scalar(0.0)], [t <= Scalar(4), t > Scalar(4)])
+        r.piecewise([m.water + 5, Scalar(0.0)], [t <= Scalar(4), t > Scalar(4)])
     )
     m.drain = Flow(Scalar(2))
 
@@ -96,7 +97,7 @@ def test_bernoulli_udpates():
     m = Model()
     m.decision = Variable(ops.Bernoulli(0.5))
     m.f = Flow(
-        Piecewise(
+        r.piecewise(
             [Scalar(100), Scalar(0)],
             [ops.eq(m.decision, Scalar(1)), ops.eq(m.decision, Scalar(0))],
         )
@@ -122,7 +123,7 @@ def test_bernoulli_updates_with_obs_op():
     m = Model()
     m.decision = Variable(ops.Bernoulli(0.5))
     m.f = Flow(
-        Piecewise(
+        r.piecewise(
             [Scalar(100), Scalar(0)],
             [ops.eq(m.decision, Scalar(1)), ops.eq(m.decision, Scalar(0))],
         )
@@ -144,7 +145,7 @@ def test_bernoulli_updates_faster_compile():
     m = Model()
     m.decision = Variable(ops.Bernoulli(0.5))
     m.f = Flow(
-        Piecewise(
+        r.piecewise(
             [Scalar(100), Scalar(0)],
             [ops.eq(m.decision, Scalar(1)), ops.eq(m.decision, Scalar(0))],
         )

@@ -144,7 +144,7 @@ also be found in the `tub notebook<https://github.com/ORNL/reno/blob/main/notebo
 
         # the faucet should be some waterflow amount until the faucet is turned
         # off, so we use a piecewise operation to make a conditional based on time
-        faucet.eq = reno.Piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
+        faucet.eq = reno.piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
 
         drain.eq = reno.sin(t) + 2
         # the drain can't move negative water, and can't drain more than exists

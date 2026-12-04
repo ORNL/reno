@@ -5,7 +5,9 @@ import pytest
 
 import reno
 from reno import model, ops
-from reno.components import Flow, Metric, Piecewise, Scalar, Stock, TimeRef, Variable
+from reno.components import Flow, Metric, Scalar, Stock, TimeRef, Variable
+
+import reno as r
 
 
 # skipping for now because this is implemented based on multisample
@@ -82,7 +84,7 @@ def test_nonzero_in_pymc():
     t = TimeRef()
     with m:
         v = Variable(
-            Piecewise(
+            r.piecewise(
                 [0, 1], [t.not_equal(2) & t.not_equal(6), t.equal(2) | t.equal(6)]
             )
         )
@@ -381,7 +383,7 @@ def test_piecewise_with_int():
     have it auto-wrapped in a scalar."""
     t = TimeRef()
     m = model.Model()
-    m.v0 = Variable(Piecewise([0, 1], [t < 2, t >= 2]))
+    m.v0 = Variable(r.piecewise([0, 1], [t < 2, t >= 2]))
     m()
 
 

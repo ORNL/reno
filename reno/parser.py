@@ -202,8 +202,7 @@ def parser_table() -> dict[str, type]:
     for op_class in reno.components.Operation.op_types():
         table[op_class.op_repr()] = op_class
 
-    # add special cases like history and piecewise
-    table["piecewise"] = reno.components.Piecewise
+    # add special cases like history
     table["history"] = reno.components.HistoricalValue
 
     return table

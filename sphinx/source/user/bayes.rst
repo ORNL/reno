@@ -48,7 +48,7 @@ to the pymc function:
 
         # the faucet should be some waterflow amount until the faucet is turned
         # off, so we use a piecewise operation to make a conditional based on time
-        faucet.eq = r.Piecewise([5, 0], [tub.t < faucet_off_time, tub.t >= faucet_off_time])
+        faucet.eq = r.piecewise([5, 0], [tub.t < faucet_off_time, tub.t >= faucet_off_time])
 
         drain.eq = r.sin(tub.t) + 2
         # the drain can't move negative water, and can't drain more than exists
