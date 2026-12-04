@@ -334,3 +334,19 @@ def test_bottleneck_example_pymc():
     assert (ds1.f_between.values == ds2.prior.f_between.sel(chain=0).values).all()
     assert (ds1.s0.values == ds2.prior.s0.sel(chain=0).values).all()
     assert (ds1.s1.values == ds2.prior.s1.sel(chain=0).values).all()
+
+
+def test_block_breaking_model_attrs():
+    """You shouldn't be allowed to use the name of an existing model class attribute as a component name."""
+    with pytest.raises(AttributeError):
+        m = Model()
+        with m:
+            graph = Variable(5)
+
+    with pytest.raises(AttributeError):
+        m = Model()
+        m.graph = Variable(5)
+
+    with pytest.raises(AttributeError):
+        m = Model()
+        m.add("graph", Variable(5))
