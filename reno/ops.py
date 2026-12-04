@@ -5,7 +5,8 @@ similar in principle to what something like PyTensor is doing.
 # make it so we don't have to quote every type annotation ever
 from __future__ import annotations
 
-from typing import Any, TypeAlias, Callable
+from collections.abc import Callable
+from typing import Any, TypeAlias
 
 import numpy as np
 import pandas as pd
@@ -1630,7 +1631,11 @@ class piecewise(reno.components.Operation):
     String notation: ``(piecewise (CONDITION1 EQ_IF_TRUE) (CONDITION2 EQ_IF_TRUE) ...)``
     """
 
-    def __init__(self, equations: list[reno.components.EquationPart], conditions: list[reno.components.EquationPart | Callable]):
+    def __init__(
+        self,
+        equations: list[reno.components.EquationPart],
+        conditions: list[reno.components.EquationPart | Callable],
+    ):
         """Create a piecewise ("if-else operation") node.
 
         Args:
@@ -1650,14 +1655,14 @@ class piecewise(reno.components.Operation):
         for condition in conditions:
             if isinstance(condition, reno.components.EquationPart):
                 all_parts.append(condition)
-        super().__init__(all_parts)
+        super().__init__(*all_parts)
         self.equations = equations
         self.conditions = conditions
 
         assert len(self.equations) == len(self.conditions), (
             "Number of equations and number of conditions must match"
         )
-    
+
     # NOTE: concerns over using self.conditions/self.equations instead of
     # equation parts? Not sure if there are implications to this, the only
     # potential problem I can see would be if there's anything that modifies
@@ -1683,7 +1688,7 @@ class piecewise(reno.components.Operation):
         and then evaluate and return the corresponding equation.
         """
         return self.eval_condition(0, **kwargs)
-    
+
     def op_latex(self, **kwargs: dict) -> str:
         r"""Get a latex piecewise string (left bracket with eqs and conditions).
 
@@ -1705,7 +1710,7 @@ class piecewise(reno.components.Operation):
             string += eq.latex(**kwargs) + " & \\text{if }" + condition_repr + " \\\\\n"
         string += "\\end{cases}"
         return string
-    
+
     def pt_condition(
         self, i: int, refs: dict[str, pt.TensorVariable]
     ) -> pt.TensorVariable:
@@ -1746,10 +1751,10 @@ class piecewise(reno.components.Operation):
             eqn2_str += '.astype("float64")'
         return f"pt.switch({condition_str}, {eqn1_str}, {eqn2_str})"
 
-    def pt(self, **refs: dict[str, pt.TensorVariable]) -> pt.TensorVariable:  # noqa: D102
+    def pt(self, **refs: dict[str, pt.TensorVariable]) -> pt.TensorVariable:
         return self.pt_condition(0, refs)
 
-    def pt_str(self, **refs: dict[str, str]) -> str:  # noqa: D102
+    def pt_str(self, **refs: dict[str, str]) -> str:
         return self.pt_condition_str(0, refs)
 
     def get_type(self) -> type:
@@ -1757,7 +1762,7 @@ class piecewise(reno.components.Operation):
 
         Prefer using ``dtype`` property over directly calling this function.
 
-        Overriden for this op because we don't care about passing on any 
+        Overriden for this op because we don't care about passing on any
         types from the _conditions_, only the equations themselves.
         """
         types = []
@@ -1771,9 +1776,11 @@ class piecewise(reno.components.Operation):
         if bool in types:
             return bool
         return None
-    
+
     @staticmethod
-    def parse(arg_strs: list[str], refs: dict[str, reno.components.Reference]) -> piecewise:
+    def parse(
+        arg_strs: list[str], refs: dict[str, reno.components.Reference]
+    ) -> piecewise:
         """Convert a set of argument strings and references into a piecewise node.
 
         Parsing a piecewise has to be handled differently from normal operations because
@@ -1801,11 +1808,16 @@ class piecewise(reno.components.Operation):
         return piece_str
 
 
-class Piecewise(piecewise):
-    def __init__(self, *args, **kwargs):
-        from warnings import warn
-        warn("The Piecewise component class is deprecated, use the `piecewise` class from ops instead.", DeprecationWarning, stacklevel=2)
-        return super(*args, **kwargs)
+def Piecewise(*args, **kwargs):  # noqa: ANN201, ANN002, ANN003
+    """This class is deprecated, use ``piecewise`` instead."""
+    from warnings import warn
+
+    warn(
+        "The Piecewise component class is deprecated, use the `piecewise` class from ops instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return piecewise(*args, **kwargs)
 
 
 # ==================================================
@@ -1837,7 +1849,7 @@ class ifelse(reno.components.Operation):
         val_if_true: EquationOrValue,
         val_if_false: EquationOrValue = 0,
     ):
-        self.sub_eq = reno.components.Piecewise(
+        self.sub_eq = piecewise(
             [val_if_true, val_if_false],
             [condition.equal(True), condition.not_equal(True)],
         )
@@ -1866,7 +1878,7 @@ class pulse(reno.components.Operation):
 
     def __init__(self, start: EquationOrValue, width: EquationOrValue = 1):
         t = reno.components.TimeRef()
-        self.sub_eq = reno.components.Piecewise(
+        self.sub_eq = piecewise(
             [0, 1],
             [
                 (t < start) | (t >= (start + width)),
@@ -1919,7 +1931,7 @@ class repeated_pulse(reno.components.Operation):
         width: EquationOrValue = 1,
     ):
         t = reno.components.TimeRef()
-        self.sub_eq = reno.components.Piecewise(
+        self.sub_eq = piecewise(
             [0, 1],
             [
                 (t < start) | ((t - start) % interval >= width),
@@ -1953,9 +1965,7 @@ class step(reno.components.Operation):
 
     def __init__(self, value: EquationOrValue, timesteps: EquationOrValue):
         t = reno.components.TimeRef()
-        self.sub_eq = reno.components.Piecewise(
-            [0, value], [t < timesteps, t >= timesteps]
-        )
+        self.sub_eq = piecewise([0, value], [t < timesteps, t >= timesteps])
         super().__init__(value, timesteps, self.sub_eq)
 
     def op_latex(self, **kwargs: dict) -> str:
