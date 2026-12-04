@@ -57,14 +57,13 @@ the model to instantiated :ref:`components <Components>`.
 
 .. code-block:: python
 
-   t = reno.TimeRef()  # TimeRefs are variables that always equal current timestep
-
    # make a user-controllable variable for flow rate
    tub.faucet_flow_rate = reno.Variable(6.0)
 
    # make in and out flows
    tub.faucet = reno.Flow(tub.faucet_flow_rate)
-   tub.drain = reno.Flow(reno.sin(t) * 2 + 4)
+   tub.drain = reno.Flow(reno.sin(tub.t) * 2 + 4)
+   # note that `model.t` is a `TimeRef` that refers to current model timestep
 
    # make a stock to represent the accumulation of water
    tub.water_level = reno.Stock()
@@ -133,9 +132,9 @@ also be found in the `tub notebook<https://github.com/ORNL/reno/blob/main/notebo
 
     import reno
 
-    t = reno.TimeRef()
     tub = reno.Model("tub", doc="Model the amount of water in a bathtub based on a drain and faucet rate")
     with tub:
+        t = tub.t
         faucet, drain = reno.Flow(), reno.Flow()
         water_level = reno.Stock()
 

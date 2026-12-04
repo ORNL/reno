@@ -152,9 +152,8 @@ with 0's.
 .. code-block:: python
 
     >>> m = reno.Model()
-    >>> t = reno.TimeRef()
     >>> with m:
-    >>>     increase_over_time = reno.Variable(t + 2)
+    >>>     increase_over_time = reno.Variable(m.t + 2)
     >>>     total_accumulation = reno.Variable(increase_over_time.timeseries.sum())
     >>> results = m()
 

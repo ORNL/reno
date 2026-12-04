@@ -19,12 +19,10 @@ def test_tub_against_base_reno():
     equivalent to the reno version (which in test_sdm shows is equivalent to
     insightmaker)"""
 
-    t = TimeRef()
-
     m = Model("tub", steps=7)
     m.water = Stock()
     m.faucet = Flow(
-        Piecewise([m.water + 5, Scalar(0.0)], [t <= Scalar(4), t > Scalar(4)])
+        Piecewise([m.water + 5, Scalar(0.0)], [m.t <= Scalar(4), m.t > Scalar(4)])
     )
     m.drain = Flow(Scalar(2))
 
