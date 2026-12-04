@@ -5,7 +5,7 @@ similar in principle to what something like PyTensor is doing.
 # make it so we don't have to quote every type annotation ever
 from __future__ import annotations
 
-from typing import Any, TypeAlias
+from typing import Any, TypeAlias, Callable
 
 import numpy as np
 import pandas as pd
@@ -56,6 +56,8 @@ __all__ = [  # noqa: RUF022
     "assign",
     "astype",
     "stack",
+    "piecewise",
+    "Piecewise",
     # -- "higher order" --
     "ifelse",
     "pulse",
@@ -1616,6 +1618,196 @@ class stack(reno.components.Operation):
         return f"pt.stack([{','.join(part.pt_str(**refs) for part in self.sub_equation_parts)}])"
 
 
+class piecewise(reno.components.Operation):
+    """A conditional allowing evaluation of two or more condition equations
+    to determine which output equation to use.
+
+    Mathematically allows something like:
+           ⎧ 1     if t < 4
+    f(t) = ⎨ 5     if 4 <= t < 7
+           ⎩ 9 + t if 7 <= t
+
+    String notation: ``(piecewise (CONDITION1 EQ_IF_TRUE) (CONDITION2 EQ_IF_TRUE) ...)``
+    """
+
+    def __init__(self, equations: list[reno.components.EquationPart], conditions: list[reno.components.EquationPart | Callable]):
+        """Create a piecewise ("if-else operation") node.
+
+        Args:
+            equations (list[EquationPart]): The possible equation branches that
+                selectively evaluate based on which condition is true. Must have
+                same number of equations as conditions.
+            conditions (list[Callable]): The boolean conditions to evaluate to
+                determine which equation to output. These can all either be an
+                equation based on EquationPart (see the boolean ops in ops.py),
+                or a function that accepts a single parameter (t) as an input.
+                Must have same number of conditions as equations.
+        """
+        # ensure scalar on each equation to allow specifying raw integers as
+        # outputs without having to specify Scalar
+        equations = [reno.utils.ensure_scalar(equation) for equation in equations]
+        all_parts = [*equations]
+        for condition in conditions:
+            if isinstance(condition, reno.components.EquationPart):
+                all_parts.append(condition)
+        super().__init__(all_parts)
+        self.equations = equations
+        self.conditions = conditions
+
+        assert len(self.equations) == len(self.conditions), (
+            "Number of equations and number of conditions must match"
+        )
+    
+    # NOTE: concerns over using self.conditions/self.equations instead of
+    # equation parts? Not sure if there are implications to this, the only
+    # potential problem I can see would be if there's anything that modifies
+    # sub_equation_parts (which...really probably _shouldn't_ happen?)
+    def eval_condition(self, i: int, *args: list, **kwargs: dict) -> bool | np.ndarray:
+        """Recursively build nested np.where to handle all conditions.
+
+        Note that this does evaluate all equations and all conditions, there are
+        likely ways to improve efficiency/reduce unnecessary compute (e.g. this
+        used to use np.piecewise, but adding data dimensions significantly
+        increased complexity)
+        """
+        condition = self.conditions[i].eval(*args, **kwargs)
+        eqn1 = self.equations[i].eval(*args, **kwargs)
+        if i < len(self.conditions) - 2:
+            eqn2 = self.eval_condition(i + 1, *args, **kwargs)
+        else:
+            eqn2 = self.equations[i + 1].eval(*args, **kwargs)
+        return np.where(condition, eqn1, eqn2)
+
+    def op_eval(self, **kwargs: dict) -> int | float | np.ndarray:
+        """Evaluate condition equations/functions until a ``True`` is returned,
+        and then evaluate and return the corresponding equation.
+        """
+        return self.eval_condition(0, **kwargs)
+    
+    def op_latex(self, **kwargs: dict) -> str:
+        r"""Get a latex piecewise string (left bracket with eqs and conditions).
+
+        Conditions that aren't EquationParts can't really be converted meaningfully, so
+        are represented simply with ``\\lambda(t)``.
+        """
+        # allow a more generic representation for limited latex environments,
+        # like trying to output a text png from matplotlib
+        # if "simplified_output" in kwargs and kwargs["simplified_output"]:
+        #     pass
+        # else
+        string = "\\begin{cases}\n"
+        for index, eq in enumerate(self.equations):
+            condition_repr = (
+                "\\lambda(t)"
+                if not hasattr(self.conditions[index], "latex")
+                else self.conditions[index].latex(**kwargs)
+            )
+            string += eq.latex(**kwargs) + " & \\text{if }" + condition_repr + " \\\\\n"
+        string += "\\end{cases}"
+        return string
+    
+    def pt_condition(
+        self, i: int, refs: dict[str, pt.TensorVariable]
+    ) -> pt.TensorVariable:
+        """Get the pytensor equation starting at the ith condition (using ifelse).
+
+        Recursively includes all >i conditions.
+        """
+        condition = self.conditions[i].pt(**refs)
+        eqn1 = self.equations[i].pt(**refs)
+        eqn2 = self.equations[i + 1].pt(**refs)
+        if i < len(self.conditions) - 2:
+            eqn2 = self.pt_condition(i + 1, refs)
+        # pymc gets the big angry if you try to mix float64 and float32
+        # pymc getting the big angry gets me the big angry
+        if eqn1.dtype == "float32":
+            eqn1 = eqn1.astype("float64")
+        if eqn2.dtype == "float32":
+            eqn2 = eqn2.astype("float64")
+        return pt.switch(condition, eqn1, eqn2)
+
+    def pt_condition_str(self, i: int, refs: dict[str, str]) -> str:
+        """Get the string for the pytensor code for the ith condition (using ifelse).
+
+        Recursively includes all >i conditions.
+        """
+        condition_str = self.conditions[i].pt_str(**refs)
+        # we get the actual equations just so we can check if casts are necessary
+        eqn1 = self.equations[i].pt()
+        eqn1_str = self.equations[i].pt_str(**refs)
+        eqn2 = self.equations[i + 1].pt()
+        eqn2_str = self.equations[i + 1].pt_str(**refs)
+        if i < len(self.conditions) - 2:
+            eqn2 = self.pt_condition(i + 1, {})
+            eqn2_str = self.pt_condition_str(i + 1, refs)
+        if eqn1.dtype == "float32":
+            eqn1_str += '.astype("float64")'
+        if eqn2.dtype == "float32":
+            eqn2_str += '.astype("float64")'
+        return f"pt.switch({condition_str}, {eqn1_str}, {eqn2_str})"
+
+    def pt(self, **refs: dict[str, pt.TensorVariable]) -> pt.TensorVariable:  # noqa: D102
+        return self.pt_condition(0, refs)
+
+    def pt_str(self, **refs: dict[str, str]) -> str:  # noqa: D102
+        return self.pt_condition_str(0, refs)
+
+    def get_type(self) -> type:
+        """Get the type of the target output of this equation expression.
+
+        Prefer using ``dtype`` property over directly calling this function.
+
+        Overriden for this op because we don't care about passing on any 
+        types from the _conditions_, only the equations themselves.
+        """
+        types = []
+        for equation in self.equations:
+            types.append(equation.dtype)
+        # order of precedence, no idea if this is the correct way or not
+        if float in types:
+            return float
+        if int in types:
+            return int
+        if bool in types:
+            return bool
+        return None
+    
+    @staticmethod
+    def parse(arg_strs: list[str], refs: dict[str, reno.components.Reference]) -> piecewise:
+        """Convert a set of argument strings and references into a piecewise node.
+
+        Parsing a piecewise has to be handled differently from normal operations because
+        of the collection of associated arguments.
+        """
+        equations = []
+        conditions = []
+        for arg_str in arg_strs:
+            arg_str_parts = reno.parser.parse_op_str(arg_str, no_op=True)
+            if len(arg_str_parts) != 2:
+                raise SyntaxError(
+                    f"Every piecewise argument should contain a condition and an equation, found {len(arg_str_parts)} parts in '{arg_str}'"
+                )
+            condition = reno.parser.parse(arg_str_parts[0], refs)
+            equation = reno.parser.parse(arg_str_parts[1], refs)
+            conditions.append(condition)
+            equations.append(equation)
+        return piecewise(equations, conditions)
+
+    def __repr__(self) -> str:
+        piece_str = "(piecewise"
+        for i, condition in enumerate(self.conditions):
+            piece_str += f" ({condition.__repr__()} {self.equations[i].__repr__()})"
+        piece_str += ")"
+        return piece_str
+
+
+class Piecewise(piecewise):
+    def __init__(self, *args, **kwargs):
+        from warnings import warn
+        warn("The Piecewise component class is deprecated, use the `piecewise` class from ops instead.", DeprecationWarning, stacklevel=2)
+        return super(*args, **kwargs)
+
+
 # ==================================================
 # "HIGHER ORDER"
 # ==================================================
@@ -1628,7 +1820,7 @@ class ifelse(reno.components.Operation):
 
     .. code-block:: python
 
-        r.Piecewise([SOMETHING, 0], [CONDITION.equal(True), CONDITION.not_equal(True)])
+        r.piecewise([SOMETHING, 0], [CONDITION.equal(True), CONDITION.not_equal(True)])
 
     .. code-block:: python
 
