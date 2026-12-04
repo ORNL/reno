@@ -38,6 +38,10 @@ setting the ``.eq`` attribute later on:
 (The ability to separately create the component and define the equation applies
 to :ref:`Variables` as well.)
 
+(Note that you can access a :py:class:`reno.TimeRef <reno.components.TimeRef>`
+directly on a model by accessing it's ``t`` attribute (`:py:func:t
+<reno.model.Model.t>`) rather than having to create an instance of it.)
+
 Stocks
 ======
 
