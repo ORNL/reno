@@ -2449,7 +2449,7 @@ class Triangular(reno.components.Distribution):
 class DiscreteUniform(reno.components.Distribution):
     """Uniform/flat distribution across a provided range, returning only integer values.
 
-    Low is inclusive, high is exclusive.
+    Low and high are both inclusive
 
     String notation: ``DiscreteUniform(low=0, high=2, per_timestep=False)``
     """
@@ -2467,9 +2467,11 @@ class DiscreteUniform(reno.components.Distribution):
 
     def populate(self, steps: int = 0, dim: int = 1) -> None:
         dims = dist_shape(self, steps, dim)
+        # add 1 to the high when we pass to randint - the upper bound is
+        # exclusive, which doesn't match pymc's discrete uniform
         self.value = np.random.randint(
             self.sub_equation_parts[0].eval(),
-            self.sub_equation_parts[1].eval(),
+            self.sub_equation_parts[1].eval() + 1,
             size=dims,
         )
 

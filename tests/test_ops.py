@@ -1125,7 +1125,7 @@ def test_np_pymc_dists_match_normal():
 
     # assert np.testing.assert_almost_equal(v0_np.mean(), 5, 1)
     # assert np.testing.assert_almost_equal(v0_pymc.mean(), 5, 1)
-    
+
 
 def test_np_pymc_dists_match_uniform():
     """The output of a uniform distribution should roughly match from both math systems."""
@@ -1134,14 +1134,49 @@ def test_np_pymc_dists_match_uniform():
 
     v0_np = m().v0.values
     v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
-    
+
     assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
     assert abs(v0_np.std() - v0_pymc.std()) < 0.2
     assert abs(v0_np.min() - v0_pymc.min()) < 0.05
     assert abs(v0_np.max() - v0_pymc.max()) < 0.05
 
 
-# TODO: 
+def test_np_pymc_dists_match_triangular():
+    """The output of a triangular distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Triangular(1.0, 5.0, 3.75))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
+    assert abs(v0_np.mean() - 3.75) < 1.0
+    assert v0_np.min() >= 1.0 and v0_np.min() < 2.0
+    assert v0_pymc.min() >= 1.0 and v0_pymc.min() < 2.0
+
+    assert v0_np.max() <= 5.0 and v0_np.max() > 4.5
+    assert v0_pymc.max() <= 5.0 and v0_pymc.max() > 4.5
+
+
+def test_np_pymc_dists_match_discrete_uniform():
+    """The output of a discrete uniform distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.DiscreteUniform(1, 4))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert 1 in v0_np
+    assert 1 in v0_pymc
+    assert 2 in v0_np
+    assert 2 in v0_pymc
+    assert 3 in v0_np
+    assert 3 in v0_pymc
+    assert 4 in v0_np
+    assert 4 in v0_pymc
+
+
+# TODO:
 # def test_np_pymc_dists_match_triangular():
 #     """The output of a triangular distribution should roughly match from both math systems."""
 #     m = r.Model(n=1000)
