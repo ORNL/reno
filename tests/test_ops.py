@@ -1215,18 +1215,3 @@ def test_np_pymc_dists_match_categorical():
     assert pymc_res.counts[0] > 500
     assert pymc_res.counts[1] > 200
     assert pymc_res.counts[2] > 25
-
-
-# TODO:
-# def test_np_pymc_dists_match_triangular():
-#     """The output of a triangular distribution should roughly match from both math systems."""
-#     m = r.Model(n=1000)
-#     m.v0 = r.Variable(r.Uniform(1.0, 5.0))
-#
-#     v0_np = m().v0.values
-#     v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
-#
-#     assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
-#     assert abs(v0_np.std() - v0_pymc.std()) < 0.2
-#     assert abs(v0_np.min() - v0_pymc.min()) < 0.05
-#     assert abs(v0_np.max() - v0_pymc.max()) < 0.05
