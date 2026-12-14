@@ -408,6 +408,25 @@ def latex_eqline_wrap_doc(doc_text: str, highlight: bool = False) -> str:
     return string
 
 
+def latex_eqline_wrap_doc_multiline(
+    doc_text: str, highlight: bool = False, max_line_chars: int = 100
+) -> str:
+    """Wrap a docstring in an appropriate latex block for an equation set display,
+    wrapping lines based on a maximum line length as needed.
+    """
+    # lines = doc_text
+    lines = []
+    i = 0
+    j = 0
+    while j < len(doc_text):
+        j = i + max_line_chars
+        if j < len(doc_text):
+            j = doc_text[:j].rfind(" ")
+        lines.append(doc_text[i:j])
+        i = j
+    return "".join([latex_eqline_wrap_doc(line, highlight) for line in lines])
+
+
 def latex_eqline_wrap(eq_text: str, highlight: bool = False) -> str:
     """Wrap an equation in an appropriate latex block for an equation set display.
 
