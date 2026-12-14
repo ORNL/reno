@@ -14,13 +14,15 @@ import pytensor.tensor as pt
 from IPython.display import Markdown, display
 
 import reno
+from reno.latex import (
+    latex_debug_output,
+    latex_name,
+    range_eq_latex,
+)
 from reno.utils import (
     check_for_easy_static_time_eq,
     ensure_scalar,
     is_static,
-    latex_debug_output,
-    latex_name,
-    range_eq_latex,
 )
 
 # TODO: type aliases for:

@@ -24,8 +24,8 @@ from scipy.stats import gaussian_kde
 import reno
 from reno.components import Flow, Scalar, Stock, Variable
 from reno.interactive_latex import InteractiveLatex
+from reno.latex import esc_latex, latex_eqline_wrap, latex_eqline_wrap_doc_multiline
 from reno.parser import parse
-from reno.utils import esc_latex, latex_eqline_wrap, latex_eqline_wrap_doc_multiline
 
 
 def _create_seq_line_collection(
