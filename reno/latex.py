@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
+import panel as pn
+import param
 from IPython.display import Latex
 
 import reno
@@ -302,3 +304,109 @@ class ModelLatexIPythonWidget:
 
         string += "\\end{align*}$"
         return string
+
+
+class InteractiveModelLatex(pn.custom.JSComponent):
+    objects = pn.custom.Children()
+    clicked_row = param.Integer()
+    latex_rows = param.List()
+
+    t = param.Integer(0)
+    sample = param.Integer(0)
+    debug = param.Boolean(False)
+    debug_ops = param.Boolean(False)
+    show_docs = param.Boolean(True)
+    hl_name = param.String()
+
+    _stylesheets = [
+        """
+        div {
+            margin: 0 !important;
+        }
+
+        div > span, div > span > span.katex-display {
+            margin: 0 !important;
+        }
+        """
+    ]
+
+    _esm = """
+    export function render({ model }) {
+        const container = document.createElement("div");
+
+        console.log("!@!!!!!!!!!!!!!!!");
+        console.log(model.clicked_row.toString());
+        for (let i = 0; i < model.get_child("objects").length; i++) {
+            let row = document.createElement("div");
+            if (i in model.latex_rows) {
+                row.addEventListener("mouseup", (e) => {
+                    let found_row = model.latex_rows.indexOf(i);
+                    console.log("Setting to " + found_row.toString() + " " + i.toString());
+                    //model.clicked_row = found_row;
+                    //console.log("clicked row is " + model.clicked_row.toString());
+                    //model.send_event("row_clicked", e);
+                    model.send_msg({"event": "row_click", "data": found_row});
+
+                });
+            }
+            row.append(model.get_child("objects")[i]);
+            container.append(row);
+        }
+
+
+        return container
+    }
+    """
+
+    def __init__(
+        self, model, ref_list: list[str | reno.components.Reference] = None, **kwargs
+    ):
+        pn.extension("katex")
+        super().__init__(**kwargs)
+        self.model = model
+        if ref_list is None:
+            ref_list = (
+                self.model.all_vars()
+                + self.model.all_flows()
+                + self.model.all_stocks()
+                + self.model.metrics
+            )
+        self.ref_list = ref_list
+        self.build_latex_objs()
+
+    def build_latex_objs(self):
+        ref_list = [
+            getattr(self.model, ref) if isinstance(ref, str) else ref
+            for ref in self.ref_list
+        ]
+
+        t = self.t
+        if not self.debug:
+            t = None
+
+        latex_strs = latex_str_with_highlight(
+            ref_list=ref_list,
+            hl_name=self.hl_name,
+            t=t,
+            sample=self.sample,
+            debug_ops=self.debug_ops,
+            show_docs=self.show_docs,
+        )
+
+        latex_objs = [
+            pn.pane.LaTeX(
+                f"$$\\begin{{align*}}\n{obj}\\end{{align*}}$$",
+                styles={"font-size": "11pt"},
+                stylesheets=self._stylesheets,
+            )
+            for obj in latex_strs
+        ]
+        self.latex_rows = list(range(len(latex_objs)))
+        self.objects = latex_objs
+
+    def _handle_msg(self, msg):
+        if msg["event"] == "row_click":
+            self.clicked_row = msg["data"]
+            hl_ref = self.ref_list[self.clicked_row]
+            self.hl_name = hl_ref.qual_name()
+            self.build_latex_objs()
