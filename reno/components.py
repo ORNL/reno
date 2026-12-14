@@ -819,7 +819,11 @@ class Operation(EquationPart):
         if "t" in kwargs and "debug_ops" in kwargs and kwargs["debug_ops"]:
             latex_str = f"({latex_str})"
             latex_str = latex_debug_output(
-                self, latex_str, color="orange", style="underbrace", **kwargs
+                self,
+                latex_str,
+                color=reno.latex.DEBUG_OP_VAL_COLOR,
+                style="underbrace",
+                **kwargs,
             )
         return latex_str
 

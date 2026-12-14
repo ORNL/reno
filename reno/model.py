@@ -743,7 +743,9 @@ class Model:
         raw_str: bool = False,
         ref_list: list[str | reno.components.Reference] = None,
         debug_ops: bool = False,
-    ) -> str | reno.interactive_latex.InteractiveLatex:
+        hl: str | reno.components.Reference = None,
+        # TODO: interactive flag
+    ) -> str | reno.latex.ModelLatexIPythonWidget:
         """Get an interactive latex ipywidget listing all of the equations in system.
         Each equation line is clickable, clicking will highlight where else in the
         system that equation's result is being used.
@@ -761,12 +763,15 @@ class Model:
                 equations for. If left None, will show all of them.
             debug_ops (bool): If True, display the calculated value after every
                 operation.
+            hl (str | reno.components.Reference): A component to visually highlight, (this
+                changes the color of its equation and also any other equations where it's
+                used.)
         """
         debug = False
         if t is not None:
             debug = True
 
-        latex_obj = reno.viz.ModelLatex(
+        latex_obj = reno.latex.ModelLatexIPythonWidget(
             self,
             docs,
             t=t,
@@ -775,6 +780,9 @@ class Model:
             ref_list=ref_list,
             debug_ops=debug_ops,
         )
+        if hl is not None:
+            name = hl.qual_name() if isinstance(hl, reno.components.Reference) else hl
+            latex_obj.widget.data = latex_obj.build_latex_str(name)
         if raw_str:
             return latex_obj.latex.data
         return latex_obj.widget

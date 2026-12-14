@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
 from dataclasses import dataclass
 
 import ipywidgets as ipw
@@ -23,8 +22,6 @@ from scipy.stats import gaussian_kde
 
 import reno
 from reno.components import Flow, Scalar, Stock, Variable
-from reno.interactive_latex import InteractiveLatex
-from reno.latex import esc_latex, latex_eqline_wrap, latex_eqline_wrap_doc_multiline
 from reno.parser import parse
 
 
@@ -681,287 +678,6 @@ def plot_refs(  # noqa: C901
     return fig
 
 
-class ModelLatex:
-    """An interactive widget that displays all of the latex equations of a model.
-
-    Use with `debug=True` to display all of the values in the equation at a particular
-    timestep and sample.
-
-    NOTE: start_name is exclusive, stop_name is inclusive.
-
-    Example:
-        >>> ModelLatex(my_model).widget
-
-        >>> ModelLatex(my_model, t=3, sample=0, debug=True).widget
-    """
-
-    def __init__(
-        self,
-        model: reno.Model,
-        show_docs: bool = False,
-        start_name: str = None,
-        stop_name: str = None,
-        t: int = None,
-        sample: int = 0,
-        debug: bool = False,
-        ref_list: list[str | reno.components.Reference] = None,
-        debug_ops: bool = False,
-    ):
-        """Create ModelLatex instance.
-
-        Args:
-            model (reno.Model): The system dynamics model to get the equations for.
-            show_docs (bool): Whether to display docstrings below each equation.
-            start_name (str): Don't display any equations before the one specified (in
-                order of their definition.) This is mostly unused for now, intended to
-                eventually allow displaying sets of graphs "between" equations.
-            stop_name (str): Don't display any equations after the one specified (in
-                order of their definition.) This is mostly unused for now, intended to
-                eventually allow displaying sets of graphs "between" equations.
-            t (int): Only used when `debug` is `True`, refers to the timestep to use for
-                displaying the current values within each equation.
-            sample (int): Only used when `debug` is `True`, refers to which sample to
-                use for displaying the current values within each equation.
-            debug (bool): If true, display the value of every reference at the specified
-                `t` and `sample`.
-            ref_list (list[str | reno.components.Reference]): Limit the displayed
-                equations to only the specified references/component names.
-            debug_ops (bool): If true, display the value of every individual operation
-                at specified `t` and `sample`.
-        """
-        self.model = model
-        self.widget = InteractiveLatex()
-        """This is the actual displayable object, use this to "view" the equations."""
-
-        self.ref_list = ref_list
-        if self.ref_list is None:
-            self.ref_list = (
-                self.model.all_vars()
-                + self.model.all_flows()
-                + self.model.all_stocks()
-                + self.model.metrics
-            )
-
-        self.show_docs = show_docs
-        self.debug = debug
-        self.debug_ops = debug_ops
-        self.t = t
-        self.sample = sample
-
-        self.start_name = start_name
-        self.stop_name = stop_name
-
-        # NOTE: exclusive start, inclusive stop
-
-        self.widget.latex.data = self.latex_data_with_highlight()
-        self.widget.refresh_display()
-        self.widget.on_row_clicked(self._handle_ilatex_click)
-
-        self._name_clicked_callbacks: list[Callable[[str], None]] = []
-
-        self.handle_refresh = True
-
-    def on_name_clicked(self, callback: Callable[[str], None]) -> None:
-        """Register an event handler for when an equation is clicked.
-
-        Callbacks should take a single parameter which is the string name of
-        the equation/ref that was clicked.
-        """
-        self._name_clicked_callbacks.append(callback)
-
-    def fire_on_name_clicked(self, name: str) -> None:
-        """Trigger the event to notify that a reference/eq was clicked on."""
-        for callback in self._name_clicked_callbacks:
-            callback(name)
-
-    def _handle_ilatex_click(self, i: int) -> None:
-        hl_name = self.find_equation_name_from_index(i)
-        self.fire_on_name_clicked(hl_name)
-        if self.handle_refresh:
-            new_latex_data = self.latex_data_with_highlight(hl_name)
-            self.widget.latex.data = new_latex_data
-            self.widget.refresh_display()
-
-    def find_equation_name_from_index(self, i: int) -> str:
-        """Get the name of the reference/equation for the clicked index.
-
-        Returns ``None`` if not found or outside the start/stop bounds.
-        """
-        # NOTE: exclusive start, inclusive stop
-
-        names = self._equation_lines_refname_reference()
-        if i >= len(names):
-            return None
-        return names[i]
-
-    def _equation_lines_refname_reference(self) -> list[str]:  # noqa: C901
-        """Create a list of reference names that correspond to the equation lines
-        in the latex. This is influenced based on the presence of docstrings (and
-        whether show_docs is enabled) etc.
-
-        The number of lines that are related to a particular reference should align
-        with and equal the number of times that that reference name appears in the
-        returned list.
-
-        For example, a flow with a docstring and show_docs=True will add that flow's
-        name twice.
-
-        NOTE: start_name is exclusive, stop_name is inclusive.
-        """
-        names = []
-        started = self.start_name is None
-        stopped = False
-
-        for ref in self.ref_list:
-            if isinstance(ref, str):
-                ref = getattr(self.model, ref)
-            if hasattr(ref, "implicit") and ref.implicit:
-                continue
-
-            # logic to only process within specified "name range"
-            if not started:
-                if ref.qual_name() == self.start_name:
-                    started = True
-                continue  # exclusive start (don't begin until next)
-            if stopped:
-                continue
-            else:
-                if ref.qual_name() == self.stop_name:
-                    stopped = True  # inclusive stop (won't stop until next)
-
-            if isinstance(ref, reno.components.Stock):
-                # add a line for each equation in the stock
-                if not self.debug:
-                    for equation in ref.equations():
-                        names.append(ref.qual_name())
-                else:
-                    names.append(ref.qual_name())
-            else:
-                names.append(ref.qual_name())
-            if ref.doc is not None and self.show_docs:
-                names.append(ref.qual_name())
-        return names
-
-    def latex_data_with_highlight(self, hl_name: str = None) -> str:  # noqa: C901
-        """Construct the latex string with highlighting for the specified name."""
-        kwargs = {}
-        if hl_name is not None:
-            kwargs["hl"] = hl_name
-        if self.debug:
-            kwargs["t"] = self.t
-            kwargs["sample"] = self.sample
-        if self.debug_ops:
-            kwargs["debug_ops"] = True
-
-        string = "$\n\\begin{align*}\n"
-
-        for ref in self.ref_list:
-            if isinstance(ref, str):
-                ref = getattr(self.model, ref)
-            if hasattr(ref, "implicit") and ref.implicit:
-                continue
-
-            # quick cheat to take start/stop names into account by ensuring
-            # they're in the aligned list of names we're taking care of
-            if ref.qual_name() not in self._equation_lines_refname_reference():
-                continue
-
-            highlight = ref.qual_name() == hl_name
-            if isinstance(ref, reno.components.Stock):
-                # stocks have to be handled differently because they have
-                # multiple equations
-                if self.debug:
-                    equation_str = ref.debug_equation(**kwargs)
-                    string += latex_eqline_wrap(equation_str, highlight)
-                else:
-                    for equation in ref.equations(**kwargs):
-                        string += latex_eqline_wrap(equation, highlight)
-
-                if ref.doc is not None and self.show_docs:
-                    string += latex_eqline_wrap_doc_multiline(
-                        esc_latex(ref.name) + ": " + esc_latex(ref.doc),
-                        highlight,
-                    )
-            else:
-                if self.debug:
-                    equation_str = ref.debug_equation(**kwargs)
-                else:
-                    equation_str = ref.equation(**kwargs)
-
-                string += latex_eqline_wrap(equation_str, highlight)
-                if ref.doc is not None and self.show_docs:
-                    string += latex_eqline_wrap_doc_multiline(
-                        esc_latex(ref.doc), highlight
-                    )
-
-        string += "\\end{align*}$"
-        return string
-
-
-# class DebugModelLatex:
-#     # NOTE: not really ready yet, intent is to make it so when you click on an
-#     # equation, it displays all relevant reference graphs "below" that
-#     # particular equation. This involves displaying separate model latex objects
-#     # above and below with appropriately set "start" and "stop" names.
-#     def __init__(self, model):
-#         self.model = model
-#         self.set1 = ModelLatex(model)
-#         self.set2 = ModelLatex(
-#             model, start_name=model.stocks[-1], stop_name=model.stocks[-1]
-#         )
-#
-#         self.set1.handle_refresh = False
-#         self.set2.handle_refresh = False
-#         self.set1.on_name_clicked(self._on_name_clicked)
-#         self.set2.on_name_clicked(self._on_name_clicked)
-#
-#         self.selected_name = None
-#
-#         self.inner = ipw.Output()
-#         self.widget = ipw.Output()
-#         # self.widget = ipw.VBox([self.set1.widget, self.inner])#, self.set2.widget])
-#
-#     def refresh(self):
-#         with self.widget:
-#             clear_output(True)
-#             display(self.set1.widget)
-#             # display(self.set1.widget)
-#
-#     def _on_name_clicked(self, name: str):
-#         print("Yo!", name)
-#         self.selected_name = name
-#         self.set1.stop_name = name
-#         self.set2.start_name = name
-#
-#         set1_data = self.set1.latex_data_with_highlight(name)
-#         set2_data = self.set2.latex_data_with_highlight(name)
-#
-#         self.set1.widget.latex_data = set1_data
-#         self.set2.widget.latex_data = set2_data
-#         self.set1.widget.refresh_display()
-#         self.set2.widget.refresh_display()
-#
-#         self.refresh()
-#
-#     def local_plots_for_ref(self, ref, size: int = 2):
-#         # size is distance in each direction that we collect for
-#
-#         # get all relevant refs
-#         refs = [ref]
-#         refs.extend(ref.seek_refs())
-#
-#         fig, axs = plt.subplots(1, len(refs))
-#
-#         domain = [
-#             max(self.t - size, 0),
-#             min(self.t + size, len(refs[0].value.shape[1])),
-#         ]
-#
-#         for i, l_ref in enumerate(refs):
-#             axs[0][i].plot(l_ref.value[self.sample][domain])
-#             axs[0][i].set_title(l_ref.name)
-
-
 @dataclass
 class ReferenceEditor:
     """A textbox associated with a reference, used for modifying an equation
@@ -1052,7 +768,7 @@ class ModelViewer:
         self.exclude_vars = exclude_vars
 
         self.graphviz_out = ipw.Output()
-        self.latex_out = ModelLatex(model)
+        self.latex_out = reno.latex.ModelLatexIPythonWidget(model)
 
         self.plots_out = ipw.Output()
         self.metrics_out = ipw.Output()
@@ -1112,7 +828,8 @@ class ModelViewer:
             )
 
     def rerender_equations(self) -> None:  # noqa: D102
-        self.latex_out.latex_data_with_highlight()
+        # self.latex_out.latex_data_with_highlight()
+        pass
 
     def rerun(self, n: int, steps: int) -> None:
         """Reset all visuals, run a simulation based on current controls, and update

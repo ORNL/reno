@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from IPython.display import Latex
 
 import reno
 
@@ -11,6 +12,7 @@ import reno
 DOC_HIGHLIGHT_COLOR = "teal"
 EQ_HIGHLIGHT_COLOR = "cyan"
 VAL_COLOR = "lime"
+DEBUG_OP_VAL_COLOR = "orange"
 
 
 def esc_latex(text: str) -> str:
@@ -150,3 +152,153 @@ def range_eq_latex(
         max_text = max_eq.latex(**kwargs) + "]"
 
     return range_eq + min_text + max_text
+
+
+def latex_str_with_highlight(  # noqa: C901
+    ref_list: list[reno.components.Reference],
+    hl_name: str = None,
+    t: int = None,
+    sample: int = 0,
+    debug_ops: bool = False,
+    show_docs: bool = True,
+) -> list[str]:
+    r"""Returns a list of latex strings, one for each ref in the ref list.
+
+    Note that the strings do _not_ include the '$\\begin{align*}' or
+    corresponding end, leaving it up to the caller to format the resulting
+    strings however necessary. (Note that the align* is
+    expected _somewhere_ because of the indentation for docstrings).
+    """
+    debug = t is not None
+    kwargs = {}
+    if hl_name is not None:
+        kwargs["hl"] = hl_name
+    if debug:
+        kwargs["t"] = t
+        kwargs["sample"] = sample
+    if debug_ops:
+        kwargs["debug_ops"] = True
+
+    latex_strs = []
+    for ref in ref_list:
+        if hasattr(ref, "implicit") and ref.implicit:
+            continue
+
+        ref_latex_str = ""
+
+        highlight = ref.qual_name() == hl_name
+        if isinstance(ref, reno.components.Stock):
+            # stocks have to be handled differently because they have
+            # multiple equations
+            if debug:
+                equation_str = ref.debug_equation(**kwargs)
+                ref_latex_str += latex_eqline_wrap(equation_str, highlight)
+            else:
+                for equation in ref.equations(**kwargs):
+                    ref_latex_str += latex_eqline_wrap(equation, highlight)
+
+            if ref.doc is not None and show_docs:
+                ref_latex_str += latex_eqline_wrap_doc_multiline(
+                    esc_latex(ref.name) + ": " + esc_latex(ref.doc),
+                    highlight,
+                )
+        else:
+            if debug:
+                equation_str = ref.debug_equation(**kwargs)
+            else:
+                equation_str = ref.equation(**kwargs)
+
+            ref_latex_str += latex_eqline_wrap(equation_str, highlight)
+            if ref.doc is not None and show_docs:
+                ref_latex_str += latex_eqline_wrap_doc_multiline(
+                    esc_latex(ref.doc), highlight
+                )
+
+        latex_strs.append(ref_latex_str)
+    return latex_strs
+
+
+class ModelLatexIPythonWidget:
+    """A non-interactive jupyter widget that displays all of the latex equations of a model.
+
+    Use with `debug=True` to display all of the values in the equation at a particular
+    timestep and sample.
+
+    Example:
+        >>> ModelLatex(my_model).widget
+
+        >>> ModelLatex(my_model, t=3, sample=0, debug=True).widget
+    """
+
+    def __init__(
+        self,
+        model: reno.Model,
+        show_docs: bool = False,
+        t: int = None,
+        sample: int = 0,
+        debug: bool = False,
+        ref_list: list[str | reno.components.Reference] = None,
+        debug_ops: bool = False,
+    ):
+        """Create ModelLatex instance.
+
+        Args:
+            model (reno.Model): The system dynamics model to get the equations for.
+            show_docs (bool): Whether to display docstrings below each equation.
+            t (int): Only used when `debug` is `True`, refers to the timestep to use for
+                displaying the current values within each equation.
+            sample (int): Only used when `debug` is `True`, refers to which sample to
+                use for displaying the current values within each equation.
+            debug (bool): If true, display the value of every reference at the specified
+                `t` and `sample`.
+            ref_list (list[str | reno.components.Reference]): Limit the displayed
+                equations to only the specified references/component names.
+            debug_ops (bool): If true, display the value of every individual operation
+                at specified `t` and `sample`.
+        """
+        self.model = model
+        self.widget = Latex()
+        """This is the actual displayable object, use this to "view" the equations."""
+
+        self.ref_list = ref_list
+        if self.ref_list is None:
+            self.ref_list = (
+                self.model.all_vars()
+                + self.model.all_flows()
+                + self.model.all_stocks()
+                + self.model.metrics
+            )
+
+        self.show_docs = show_docs
+        self.debug = debug
+        self.debug_ops = debug_ops
+        self.t = t
+        self.sample = sample
+
+        self.widget.data = self.build_latex_str()
+
+    def build_latex_str(self, hl_name: str = None) -> str:
+        """Construct the latex string with highlighting for the specified name."""
+        # TODO: rename function
+
+        string = "$\n\\begin{align*}\n"
+
+        # fix any entries in ref_list to be the actual references
+        ref_list = [
+            getattr(self.model, ref) if isinstance(ref, str) else ref
+            for ref in self.ref_list
+        ]
+
+        string += "".join(
+            latex_str_with_highlight(
+                ref_list=ref_list,
+                hl_name=hl_name,
+                t=self.t,
+                sample=self.sample,
+                debug_ops=self.debug_ops,
+                show_docs=self.show_docs,
+            )
+        )
+
+        string += "\\end{align*}$"
+        return string
