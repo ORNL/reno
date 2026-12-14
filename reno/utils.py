@@ -3,7 +3,6 @@
 # make it so we don't have to quote every type annotation ever
 from __future__ import annotations
 
-import importlib.resources
 import inspect
 from typing import Any
 
@@ -443,21 +442,3 @@ def dependency_compute_order(  # noqa: C901
         )
 
     return compute_order
-
-
-def resource_path(filename: str) -> str:
-    """Get the path to the package "data resource" with matching filename. This is
-    intended to get supporting js/vue files etc.
-
-    Args:
-        filename (str): the name of the resource file to get the full path of.
-
-    Returns:
-        The full package resource file path for specified filename.
-    """
-    path = None
-    with importlib.resources.as_file(
-        importlib.resources.files("reno") / "res" / filename
-    ) as full_file_path:
-        path = str(full_file_path)
-    return path
