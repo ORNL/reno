@@ -1110,3 +1110,108 @@ def test_abs_works_correctly():
     assert ops.abs(1).eval() == 1
     assert ops.abs(-1.0).eval() == 1.0
     assert ops.abs(1.0).eval() == 1.0
+
+
+def test_np_pymc_dists_match_normal():
+    """The output of a normal distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Normal(5, 2))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
+    assert abs(v0_np.std() - v0_pymc.std()) < 0.2
+
+    # assert np.testing.assert_almost_equal(v0_np.mean(), 5, 1)
+    # assert np.testing.assert_almost_equal(v0_pymc.mean(), 5, 1)
+
+
+def test_np_pymc_dists_match_uniform():
+    """The output of a uniform distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Uniform(1.0, 5.0))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
+    assert abs(v0_np.std() - v0_pymc.std()) < 0.2
+    assert abs(v0_np.min() - v0_pymc.min()) < 0.05
+    assert abs(v0_np.max() - v0_pymc.max()) < 0.05
+
+
+def test_np_pymc_dists_match_triangular():
+    """The output of a triangular distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Triangular(1.0, 5.0, 3.75))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert abs(v0_np.mean() - v0_pymc.mean()) < 0.2
+    assert abs(v0_np.mean() - 3.75) < 1.0
+    assert v0_np.min() >= 1.0 and v0_np.min() < 2.0
+    assert v0_pymc.min() >= 1.0 and v0_pymc.min() < 2.0
+
+    assert v0_np.max() <= 5.0 and v0_np.max() > 4.5
+    assert v0_pymc.max() <= 5.0 and v0_pymc.max() > 4.5
+
+
+def test_np_pymc_dists_match_discrete_uniform():
+    """The output of a discrete uniform distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.DiscreteUniform(1, 4))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert 1 in v0_np
+    assert 1 in v0_pymc
+    assert 2 in v0_np
+    assert 2 in v0_pymc
+    assert 3 in v0_np
+    assert 3 in v0_pymc
+    assert 4 in v0_np
+    assert 4 in v0_pymc
+
+
+def test_np_pymc_dists_match_bernoulli():
+    """The output of a bernoulli distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Bernoulli(0.8))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    assert abs(v0_np.mean() - v0_pymc.mean()) < 0.05
+    assert abs(v0_np.mean() - 0.8) < 0.05
+
+
+def test_np_pymc_dists_match_categorical():
+    """The output of a categorical distribution should roughly match from both math systems."""
+    m = r.Model(n=1000)
+    m.v0 = r.Variable(r.Categorical([0.6, 0.3, 0.1]))
+
+    v0_np = m().v0.values
+    v0_pymc = m.pymc(compute_prior_only=True).prior.v0.values
+
+    np_res = np.unique_counts(v0_np)
+    pymc_res = np.unique_counts(v0_pymc)
+
+    assert len(np_res.values) == 3
+    assert len(pymc_res.values) == 3
+
+    assert np_res.values[0] == 0
+    assert np_res.values[1] == 1
+    assert np_res.values[2] == 2
+    assert np_res.counts[0] > 500
+    assert np_res.counts[1] > 200
+    assert np_res.counts[2] > 25
+
+    assert pymc_res.values[0] == 0
+    assert pymc_res.values[1] == 1
+    assert pymc_res.values[2] == 2
+    assert pymc_res.counts[0] > 500
+    assert pymc_res.counts[1] > 200
+    assert pymc_res.counts[2] > 25

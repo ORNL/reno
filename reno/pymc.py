@@ -166,9 +166,7 @@ def pt_sim_step(model: reno.Model, steps: int) -> Callable:  # noqa: C901
             if obj in other_nexts:
                 returns.append(other_nexts[obj])
 
-        return list(returns), pm.pytensorf.collect_default_updates(
-            inputs=args, outputs=returns
-        )
+        return list(returns)
 
     return step
 
@@ -277,7 +275,7 @@ def pt_sim_step_str(model: reno.Model, steps: int) -> str:  # noqa: C901
         ]
     )
 
-    code += f"\n\treturn [{return_names}], pm.pytensorf.collect_default_updates(inputs=args, outputs=[{return_names}])\n"
+    code += f"\n\treturn [{return_names}]\n"
 
     return code.replace("\t", "    ")
 
@@ -536,13 +534,14 @@ def to_pymc_model(  # noqa: C901
             if obj in statics_by_obj:
                 statics.append(statics_by_obj[obj])
 
-        seqs, _ = pytensor.scan(
+        seqs = pytensor.scan(
             fn=pt_sim_step(model, steps),
             sequences=sequences,
             non_sequences=statics,
             outputs_info=inits,
             strict=True,
             n_steps=steps - 1,
+            return_updates=False,
         )
 
         refs["__TIMESERIES__"] = "metric"
@@ -845,13 +844,14 @@ def to_pymc_model_str(  # noqa: C901
                 init_names.append(f"{obj.qual_name()}_init")
         init_names = ", ".join(init_names)
     code += "\n\t# Run autoregressive step function/timestep-wise updates to fill sequences\n"
-    code += f"\t{return_names}, updates = pytensor.scan(\n"
+    code += f"\t{return_names} = pytensor.scan(\n"
     code += f"\t\tfn={step_name},\n"
     code += f"\t\tsequences={sequences_code},\n"
     code += f"\t\tnon_sequences=[{', '.join([obj.qual_name() for obj in model.all_flows() + model.all_vars() if reno.utils.is_static(obj)])}],\n"
     code += f"\t\toutputs_info=[{init_names}],\n"
     code += "\t\tstrict=True,\n"
-    code += f"\t\tn_steps={steps - 1}\n"
+    code += f"\t\tn_steps={steps - 1},\n"
+    code += "\t\treturn_updates=False,\n"
     code += "\t)\n"
 
     initial_refs_dict["__TIMESERIES__"] = "metric"
