@@ -24,7 +24,7 @@ import PIL
 import xarray as xr
 
 import reno
-from reno.explorer_rest_api import (
+from reno.server.explorer_rest_api import (
     AddPaneHandler,
     PaneListHandler,
     RunPosteriorHandler,

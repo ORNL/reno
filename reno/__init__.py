@@ -20,7 +20,6 @@ import warnings
 
 import reno.components
 import reno.diagrams
-import reno.explorer
 import reno.latex
 import reno.model
 import reno.ops
@@ -136,7 +135,6 @@ __all__ = [
     "diff",
     "div",
     "eq",
-    "explorer",
     "gt",
     "gte",
     "ifelse",
