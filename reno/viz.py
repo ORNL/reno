@@ -6,14 +6,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-import ipywidgets as ipw
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import panel as pn
 import xarray as xr
-from IPython.display import clear_output, display
-from ipywidgets import Layout
 from matplotlib import ticker
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
@@ -689,7 +686,7 @@ class ReferenceEditor:
     model: reno.Model
     ref_name: str
     is_init: bool
-    control: ipw.Text | pn.widgets.TextInput = None
+    control: pn.widgets.TextInput = None
 
     def get_ref(self) -> reno.components.TrackedReference:
         """Get the underling TrackedReference object associated with this editor."""
@@ -745,133 +742,133 @@ class ReferenceEditor:
             self.get_ref().init = result
 
 
-class ModelViewer:
-    """An interface for viewing a model, modifying free variables, and live simulation.
-
-    Leaving for now, recommend using Explorer/explorer widgets instead
-    """
-
-    def __init__(
-        self,
-        model: reno.Model,
-        exclude_vars: list[str] = None,
-        plot_refs: list[
-            reno.components.Reference
-            | list[reno.components.Reference]
-            | tuple[reno.components.Reference]
-        ] = None,
-    ):
-        """Create a widget for exploring a model in a notebook."""
-        if exclude_vars is None:
-            exclude_vars = []
-        self.model = model
-        self.exclude_vars = exclude_vars
-
-        self.graphviz_out = ipw.Output()
-        self.latex_out = reno.latex.ModelLatexIPythonWidget(model)
-
-        self.plots_out = ipw.Output()
-        self.metrics_out = ipw.Output()
-
-        self.reference_editors = []
-        self.vars_controls = ipw.VBox()
-        self.create_variable_controls()
-
-        self.simulate_button = ipw.Button(description="Simulate")
-        self.n = ipw.IntText(value=model.n, layout=Layout(width="50px"))
-        self.steps = ipw.IntText(value=model.steps, layout=Layout(width="70px"))
-
-        self.show_vars = ipw.Checkbox(description="Show variables", value=False)
-        self.show_vars.observe(lambda x: self.rerender_graph(), names=["value"])
-
-        self.plot_refs = plot_refs
-
-        self.widget = ipw.VBox(
-            [
-                self.show_vars,
-                ipw.HBox([self.graphviz_out, self.latex_out.widget]),
-                ipw.HBox(
-                    [
-                        ipw.VBox(
-                            [
-                                self.vars_controls,
-                                ipw.HBox([self.simulate_button, self.n, self.steps]),
-                            ]
-                        ),
-                        ipw.HBox(
-                            [
-                                self.plots_out,
-                                self.metrics_out,
-                            ]
-                        ),
-                    ]
-                ),
-            ]
-        )
-        self.simulate_button.on_click(self.simulate_button_press)
-
-        self.rerender_graph()
-        self.rerender_equations()
-
-    def simulate_button_press(self, *args: list) -> None:
-        """Event handler for when the button labeled "simulate" is pressed, not a
-        function simulating a button being pressed...
-        """
-        self.assign_controls()
-        self.rerun(self.n.value, self.steps.value)
-
-    def rerender_graph(self) -> None:  # noqa: D102
-        with self.graphviz_out:
-            clear_output(True)
-            display(
-                self.model.graph(self.show_vars.value, exclude_vars=self.exclude_vars)
-            )
-
-    def rerender_equations(self) -> None:  # noqa: D102
-        # self.latex_out.latex_data_with_highlight()
-        pass
-
-    def rerun(self, n: int, steps: int) -> None:
-        """Reset all visuals, run a simulation based on current controls, and update
-        graphics.
-        """
-        plt.close("all")
-        self.rerender_graph()
-        self.rerender_equations()
-
-        self.model.simulate(n, steps, quiet=True)
-
-        with self.plots_out:
-            clear_output(True)
-            if self.plot_refs is None:
-                display(self.model.plot_stocks())
-            else:
-                display(plot_refs(self.plot_refs))
-
-        with self.metrics_out:
-            clear_output(True)
-            # TODO: better options than print_metrics
-            # self.model.print_metrics()
-
-    def assign_controls(self) -> None:
-        """Update the underlying references based on the current control values."""
-        for ref_editor in self.reference_editors:
-            ref_editor.assign_value_from_control()
-
-    def create_variable_controls(self) -> None:
-        """Set up a bunch of ReferenceEditors for the free variables."""
-        style = {"description_width": "initial"}
-        controls = []
-        for ref_name in self.model.free_refs():
-            editor = ReferenceEditor(
-                self.model, ref_name, self.model._is_init_ref(ref_name)
-            )
-            # ref = editor.get_ref()
-            control = ipw.Text(
-                description=ref_name, value=str(editor.get_eq()), style=style
-            )
-            editor.control = control
-
-            self.reference_editors.append(editor)
-            controls.append(control)
-        self.vars_controls.children = controls
+# class ModelViewer:
+#     """An interface for viewing a model, modifying free variables, and live simulation.
+#
+#     Leaving for now, recommend using Explorer/explorer widgets instead
+#     """
+#
+#     def __init__(
+#         self,
+#         model: reno.Model,
+#         exclude_vars: list[str] = None,
+#         plot_refs: list[
+#             reno.components.Reference
+#             | list[reno.components.Reference]
+#             | tuple[reno.components.Reference]
+#         ] = None,
+#     ):
+#         """Create a widget for exploring a model in a notebook."""
+#         if exclude_vars is None:
+#             exclude_vars = []
+#         self.model = model
+#         self.exclude_vars = exclude_vars
+#
+#         self.graphviz_out = ipw.Output()
+#         self.latex_out = reno.latex.ModelLatexIPythonWidget(model)
+#
+#         self.plots_out = ipw.Output()
+#         self.metrics_out = ipw.Output()
+#
+#         self.reference_editors = []
+#         self.vars_controls = ipw.VBox()
+#         self.create_variable_controls()
+#
+#         self.simulate_button = ipw.Button(description="Simulate")
+#         self.n = ipw.IntText(value=model.n, layout=Layout(width="50px"))
+#         self.steps = ipw.IntText(value=model.steps, layout=Layout(width="70px"))
+#
+#         self.show_vars = ipw.Checkbox(description="Show variables", value=False)
+#         self.show_vars.observe(lambda x: self.rerender_graph(), names=["value"])
+#
+#         self.plot_refs = plot_refs
+#
+#         self.widget = ipw.VBox(
+#             [
+#                 self.show_vars,
+#                 ipw.HBox([self.graphviz_out, self.latex_out.widget]),
+#                 ipw.HBox(
+#                     [
+#                         ipw.VBox(
+#                             [
+#                                 self.vars_controls,
+#                                 ipw.HBox([self.simulate_button, self.n, self.steps]),
+#                             ]
+#                         ),
+#                         ipw.HBox(
+#                             [
+#                                 self.plots_out,
+#                                 self.metrics_out,
+#                             ]
+#                         ),
+#                     ]
+#                 ),
+#             ]
+#         )
+#         self.simulate_button.on_click(self.simulate_button_press)
+#
+#         self.rerender_graph()
+#         self.rerender_equations()
+#
+#     def simulate_button_press(self, *args: list) -> None:
+#         """Event handler for when the button labeled "simulate" is pressed, not a
+#         function simulating a button being pressed...
+#         """
+#         self.assign_controls()
+#         self.rerun(self.n.value, self.steps.value)
+#
+#     def rerender_graph(self) -> None:
+#         with self.graphviz_out:
+#             clear_output(True)
+#             display(
+#                 self.model.graph(self.show_vars.value, exclude_vars=self.exclude_vars)
+#             )
+#
+#     def rerender_equations(self) -> None:
+#         # self.latex_out.latex_data_with_highlight()
+#         pass
+#
+#     def rerun(self, n: int, steps: int) -> None:
+#         """Reset all visuals, run a simulation based on current controls, and update
+#         graphics.
+#         """
+#         plt.close("all")
+#         self.rerender_graph()
+#         self.rerender_equations()
+#
+#         self.model.simulate(n, steps, quiet=True)
+#
+#         with self.plots_out:
+#             clear_output(True)
+#             if self.plot_refs is None:
+#                 display(self.model.plot_stocks())
+#             else:
+#                 display(plot_refs(self.plot_refs))
+#
+#         with self.metrics_out:
+#             clear_output(True)
+#             # TODO: better options than print_metrics
+#             # self.model.print_metrics()
+#
+#     def assign_controls(self) -> None:
+#         """Update the underlying references based on the current control values."""
+#         for ref_editor in self.reference_editors:
+#             ref_editor.assign_value_from_control()
+#
+#     def create_variable_controls(self) -> None:
+#         """Set up a bunch of ReferenceEditors for the free variables."""
+#         style = {"description_width": "initial"}
+#         controls = []
+#         for ref_name in self.model.free_refs():
+#             editor = ReferenceEditor(
+#                 self.model, ref_name, self.model._is_init_ref(ref_name)
+#             )
+#             # ref = editor.get_ref()
+#             control = ipw.Text(
+#                 description=ref_name, value=str(editor.get_eq()), style=style
+#             )
+#             editor.control = control
+#
+#             self.reference_editors.append(editor)
+#             controls.append(control)
+#         self.vars_controls.children = controls
