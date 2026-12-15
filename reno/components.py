@@ -11,7 +11,6 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pytensor.tensor as pt
-from IPython.display import Markdown, display
 
 import reno
 from reno.latex import (
@@ -2158,6 +2157,8 @@ class Flow(TrackedReference):
         """Display an ipython markdown with the equation latex."""
         # TODO: _repr_latex
         # https://github.com/jupyter/ngcm-tutorial/blob/master/Part-1/IPython%20Kernel/Custom%20Display%20Logic.ipynb
+        from IPython.display import Markdown, display
+
         display(Markdown(f"${self.equation()}$"))
 
     def debug_equation(self, t: int, sample: int = 0, **kwargs: dict) -> str:
@@ -2560,6 +2561,8 @@ class Stock(TrackedReference):
 
     def display(self) -> None:
         """Display a markdown with latex for inflow equations and outflow equations."""
+        from IPython.display import Markdown, display
+
         for eqn in self.equations():
             display(Markdown(f"${eqn}$"))
 

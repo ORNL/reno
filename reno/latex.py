@@ -7,7 +7,6 @@ from typing import Any
 import numpy as np
 import panel as pn
 import param
-from IPython.display import Latex
 
 import reno
 
@@ -274,6 +273,8 @@ class ModelLatexIPythonWidget:
             debug_ops (bool): If true, display the value of every individual operation
                 at specified `t` and `sample`.
         """
+        from IPython.display import Latex
+
         self.model = model
         self.widget = Latex()
         """This is the actual displayable object, use this to "view" the equations."""
