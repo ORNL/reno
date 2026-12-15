@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Scan signature deprecation warning from PyMC
 * Numpy eval of `DiscreteUniform` op not matching PyMC's
 * Incorrectly escaped docstrings in `.latex()` output, as well as multi-line output
+* `plot_refs` plotting incorrectly since serial sampling was introduced
 
 
 ### Removed

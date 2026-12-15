@@ -590,8 +590,8 @@ def plot_refs(  # noqa: C901
     `refs` can contain both references directly as well as a nested list/tuple of
     references - anything in a nested list is plotted within the same subplot.
 
-    Note that this is distinct from plot_trace_refs and plots only data from the
-    last simulation run for the model
+    Note that by default this plots data from the last forward simulation run for the
+    model.
 
     Example:
         >>> plot_refs([m.stock_1, m.stock_2, m.stock_3])
@@ -634,27 +634,49 @@ def plot_refs(  # noqa: C901
     row_i = 0
     col_i = 0
 
+    # TODO: need to dramatically improve how this is handled, this is a bug fix
+    # for now
+    example_ref = refs[0]
+    if isinstance(example_ref, (tuple, list)):
+        example_ref = example_ref[0]
+    ds = example_ref.model.last_dataset
+    # ref_names = [ref.qual_name() for ref in refs]
+
     for ref in refs:
         if not isinstance(ref, (tuple, list)):
-            for row in range(ref.value.shape[0]):
-                axs[row_i][col_i].plot(ref.value[row])
-            if multiple_models:
-                axs[row_i][col_i].set_title(f"{ref.model.name}: {ref.name}")
-            else:
-                axs[row_i][col_i].set_title(ref.name)
+            ref_name = ref.qual_name()
+            axs[row_i][col_i].add_collection(
+                _create_seq_line_collection(ds[ref_name].values)
+            )
+            axs[row_i][col_i].autoscale()
+            # for row in range(ref.value.shape[0]):
+            #     axs[row_i][col_i].plot(ref.value[row])
+            # if multiple_models:
+            #     axs[row_i][col_i].set_title(f"{ref.model.name}: {ref.name}")
+            # else:
+            axs[row_i][col_i].set_title(ref_name)
         else:
             # allow passing in tuples of refs to plot on same axis
-            for sub_ref in ref:
-                for row in range(sub_ref.value.shape[0]):
-                    if multiple_models:
-                        axs[row_i][col_i].plot(
-                            sub_ref.value[row],
-                            label=f"{sub_ref.model.name}: {sub_ref.name}",
-                        )
-                    else:
-                        axs[row_i][col_i].plot(sub_ref.value[row], label=sub_ref.name)
+            legend_handles = []
+            for i, sub_ref in enumerate(ref):
+                sub_ref_name = sub_ref.qual_name()
+                axs[row_i][col_i].add_collection(
+                    _create_seq_line_collection(ds[sub_ref_name].values, color=f"C{i}")
+                )
+                legend_handles.append(
+                    Line2D([0], [0], label=sub_ref_name, color=f"C{i}")
+                )
+                # for row in range(sub_ref.value.shape[0]):
+                #     if multiple_models:
+                #         axs[row_i][col_i].plot(
+                #             sub_ref.value[row],
+                #             label=f"{sub_ref.model.name}: {sub_ref.name}",
+                #         )
+                #     else:
+                #         axs[row_i][col_i].plot(sub_ref.value[row], label=sub_ref.name)
+            axs[row_i][col_i].autoscale()
             if legends:
-                axs[row_i][col_i].legend()
+                axs[row_i][col_i].legend(handles=legend_handles)
             if multiple_models:
                 axs[row_i][col_i].set_title(
                     " vs ".join(
@@ -663,7 +685,7 @@ def plot_refs(  # noqa: C901
                 )
             else:
                 axs[row_i][col_i].set_title(
-                    " vs ".join([sub_ref.name for sub_ref in ref])
+                    " vs ".join([sub_ref.qual_name() for sub_ref in ref])
                 )
 
         col_i += 1
