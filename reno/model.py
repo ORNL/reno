@@ -784,7 +784,7 @@ class Model:
                 )
                 latex_obj.widget.data = latex_obj.build_latex_str(name)
             if raw_str:
-                return latex_obj.latex.data
+                return latex_obj.widget.data
             return latex_obj.widget
         else:
             latex_widget = reno.latex.InteractiveModelLatex(

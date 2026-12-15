@@ -335,7 +335,7 @@ class InteractiveModelLatex(pn.custom.JSComponent):
     # these may not need to be params, leaving for now as we may eventually
     # want to trigger event handlers to refresh on these. (For now requires
     # manually calling build_latex_objs)
-    t = param.Integer(0)
+    t = param.Integer(None)
     sample = param.Integer(0)
     debug_ops = param.Boolean(False)
     show_docs = param.Boolean(True)
