@@ -4,6 +4,42 @@ Migration Guide
 This page includes details on how to fix breaking changes from updating
 ``reno`` versions.
 
+
+0.16.0 - 0.17.0
+===============
+
+Switch to :py:class:`reno.ops.piecewise`
+----------------------------------------
+
+The ``reno.components.Piecewise`` class has been deprecated in favor of
+:py:class:`reno.ops.piecewise`. If using through the top level ``reno`` module,
+this should only entail changing the capitalization:
+
+Previously:
+
+.. code-block:: python
+
+    import reno as r
+
+    m = r.Model()
+    with m:
+        ...
+        var = r.Variable(r.Piecewise(...))
+        ...
+
+Now:
+
+.. code-block:: python
+
+    import reno as r
+
+    m = r.Model()
+    with m:
+        ...
+        var = r.Variable(r.piecewise(...))
+        ...
+
+
 0.14.0 - 0.15.0
 ===============
 
