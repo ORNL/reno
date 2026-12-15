@@ -174,7 +174,7 @@ timestep:
 
 .. code-block:: python
 
-    tub.latex(t=5)
+    tub.latex(t=5, hl=tub.faucet_off_time)
 
 .. figure:: ../_static/tub_latex_t_example.png
    :align: center
@@ -202,6 +202,11 @@ parameter:
 
 .. figure:: ../_static/tub_latex_ref_list_example.png
    :align: center
+
+
+Passing the parameter ``interactive=True`` to the ``latex()`` function will
+create an interactive Panel widget, where clicking on any equation will
+automatically highlight all other equations where that component is used.
 
 
 Plots

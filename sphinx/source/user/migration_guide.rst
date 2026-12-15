@@ -60,6 +60,6 @@ Change to:
     ds = m(n=100, ...)
     stock_data = ds.stock.values
 
-(This change comes in part because running multiple samples are now down in series, a
+(This change comes in part because running multiple samples are now done in series, a
 new set of numpy arrays are created per sample rather than creating a matrix of
 all of them at once.)
