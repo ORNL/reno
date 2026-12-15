@@ -264,13 +264,13 @@ class ModelLatexIPythonWidget:
 
         Args:
             model (reno.Model): The system dynamics model to get the equations for.
-            show_docs (bool): Whether to display docstrings below each equation.
+            ref_list (list[str | reno.components.Reference]): Limit the displayed
+                equations to only the specified references/component names.
             t (int): The timestep to show debug values for. Setting this to a non-None
                 value activates debug mode, leave ``None`` for normal.
             sample (int): Which sample run of a previous simulation to show values for
                 when in debug mode.
-            ref_list (list[str | reno.components.Reference]): Limit the displayed
-                equations to only the specified references/component names.
+            show_docs (bool): Whether to display docstrings below each equation.
             debug_ops (bool): If true, display the value of every individual operation
                 at specified `t` and `sample`.
         """
@@ -337,7 +337,6 @@ class InteractiveModelLatex(pn.custom.JSComponent):
     # manually calling build_latex_objs)
     t = param.Integer(0)
     sample = param.Integer(0)
-    debug = param.Boolean(False)
     debug_ops = param.Boolean(False)
     show_docs = param.Boolean(True)
     hl_name = param.String()
@@ -412,14 +411,10 @@ class InteractiveModelLatex(pn.custom.JSComponent):
             for ref in self.ref_list
         ]
 
-        t = self.t
-        if not self.debug:
-            t = None
-
         latex_strs = latex_str_with_highlight(
             ref_list=ref_list,
             hl_name=self.hl_name,
-            t=t,
+            t=self.t,
             sample=self.sample,
             debug_ops=self.debug_ops,
             show_docs=self.show_docs,
@@ -429,11 +424,11 @@ class InteractiveModelLatex(pn.custom.JSComponent):
         # instead of the $ ($$ is called display mode, who knew, not me)
         latex_objs = [
             pn.pane.LaTeX(
-                f"$$\\begin{{align*}}\n{obj}\\end{{align*}}$$",
+                f"$$\\begin{{align*}}\n{latex_str}\\end{{align*}}$$",
                 styles={"font-size": "11pt"},
                 stylesheets=self._stylesheets,
             )
-            for obj in latex_strs
+            for latex_str in latex_strs
         ]
         self.latex_rows = list(range(len(latex_objs)))
         self.objects = latex_objs
