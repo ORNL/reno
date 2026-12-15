@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import panel as pn
 import param
@@ -104,6 +106,8 @@ def latex_eqline_wrap_doc_multiline(
 ) -> str:
     """Wrap a docstring in an appropriate latex block for an equation set display,
     wrapping lines based on a maximum line length as needed.
+
+    (This handles adding a highlight color if it's a selected reference.)
     """
     # lines = doc_text
     lines = []
@@ -161,8 +165,8 @@ def latex_str_with_highlight(  # noqa: C901
     hl_name: str = None,
     t: int = None,
     sample: int = 0,
-    debug_ops: bool = False,
     show_docs: bool = True,
+    debug_ops: bool = False,
 ) -> list[str]:
     r"""Returns a list of latex strings, one for each ref in the ref list.
 
@@ -170,6 +174,23 @@ def latex_str_with_highlight(  # noqa: C901
     corresponding end, leaving it up to the caller to format the resulting
     strings however necessary. (Note that the align* is
     expected _somewhere_ because of the indentation for docstrings).
+
+    This is the main latex construction function used by both model latex
+    widgets.
+
+    Args:
+        ref_list (list[reno.components.Reference]): The collection of components
+            to build the equations for.
+        hl_name (str): The name of the component to highlight in all equations, or
+            ``None`` for no highlight.
+        t (int): The timestep to show debug values for. Setting this to a non-None
+            value activates debug mode, leave ``None`` for normal.
+        sample (int): Which sample run of a previous simulation to show values for
+            when in debug mode.
+        debug_ops (bool): Whether to show the debug output of each individual
+            operation.
+        show_docs (bool): Whether to include the docstrings of components below their
+            equations.
     """
     debug = t is not None
     kwargs = {}
@@ -221,38 +242,33 @@ def latex_str_with_highlight(  # noqa: C901
 
 
 class ModelLatexIPythonWidget:
-    """A non-interactive jupyter widget that displays all of the latex equations of a model.
-
-    Use with `debug=True` to display all of the values in the equation at a particular
-    timestep and sample.
+    """A non-interactive jupyter widget that displays all of the latex equations of a
+    model.
 
     Example:
         >>> ModelLatex(my_model).widget
 
-        >>> ModelLatex(my_model, t=3, sample=0, debug=True).widget
+        >>> ModelLatex(my_model, t=3, sample=0, debug_ops=True).widget
     """
 
     def __init__(
         self,
         model: reno.Model,
-        show_docs: bool = False,
+        ref_list: list[str | reno.components.Reference] = None,
         t: int = None,
         sample: int = 0,
-        debug: bool = False,
-        ref_list: list[str | reno.components.Reference] = None,
+        show_docs: bool = True,
         debug_ops: bool = False,
     ):
-        """Create ModelLatex instance.
+        """Create ModelLatexIPythonWidget instance.
 
         Args:
             model (reno.Model): The system dynamics model to get the equations for.
             show_docs (bool): Whether to display docstrings below each equation.
-            t (int): Only used when `debug` is `True`, refers to the timestep to use for
-                displaying the current values within each equation.
-            sample (int): Only used when `debug` is `True`, refers to which sample to
-                use for displaying the current values within each equation.
-            debug (bool): If true, display the value of every reference at the specified
-                `t` and `sample`.
+            t (int): The timestep to show debug values for. Setting this to a non-None
+                value activates debug mode, leave ``None`` for normal.
+            sample (int): Which sample run of a previous simulation to show values for
+                when in debug mode.
             ref_list (list[str | reno.components.Reference]): Limit the displayed
                 equations to only the specified references/component names.
             debug_ops (bool): If true, display the value of every individual operation
@@ -272,7 +288,7 @@ class ModelLatexIPythonWidget:
             )
 
         self.show_docs = show_docs
-        self.debug = debug
+        self.debug = t is not None
         self.debug_ops = debug_ops
         self.t = t
         self.sample = sample
@@ -307,10 +323,18 @@ class ModelLatexIPythonWidget:
 
 
 class InteractiveModelLatex(pn.custom.JSComponent):
+    """An interactive panel widget that displays all the latex equations of a
+    model, and highlights all uses of a component in other equations when clicked
+    on.
+    """
+
     objects = pn.custom.Children()
     clicked_row = param.Integer()
     latex_rows = param.List()
 
+    # these may not need to be params, leaving for now as we may eventually
+    # want to trigger event handlers to refresh on these. (For now requires
+    # manually calling build_latex_objs)
     t = param.Integer(0)
     sample = param.Integer(0)
     debug = param.Boolean(False)
@@ -318,7 +342,7 @@ class InteractiveModelLatex(pn.custom.JSComponent):
     show_docs = param.Boolean(True)
     hl_name = param.String()
 
-    _stylesheets = [
+    _stylesheets = [  # noqa: RUF012
         """
         div {
             margin: 0 !important;
@@ -334,33 +358,37 @@ class InteractiveModelLatex(pn.custom.JSComponent):
     export function render({ model }) {
         const container = document.createElement("div");
 
-        console.log("!@!!!!!!!!!!!!!!!");
-        console.log(model.clicked_row.toString());
         for (let i = 0; i < model.get_child("objects").length; i++) {
             let row = document.createElement("div");
             if (i in model.latex_rows) {
                 row.addEventListener("mouseup", (e) => {
                     let found_row = model.latex_rows.indexOf(i);
-                    console.log("Setting to " + found_row.toString() + " " + i.toString());
-                    //model.clicked_row = found_row;
-                    //console.log("clicked row is " + model.clicked_row.toString());
-                    //model.send_event("row_clicked", e);
                     model.send_msg({"event": "row_click", "data": found_row});
-
                 });
             }
             row.append(model.get_child("objects")[i]);
             container.append(row);
         }
 
-
         return container
     }
     """
 
     def __init__(
-        self, model, ref_list: list[str | reno.components.Reference] = None, **kwargs
+        self,
+        model: reno.Model,
+        ref_list: list[str | reno.components.Reference] = None,
+        **kwargs: dict,
     ):
+        """Create InteractiveModelLatex instance.
+
+        Args:
+            model (reno.Model): The system dynamics model to get the equations for.
+            ref_list (list[str | reno.components.Reference]): Limit the displayed
+                equations to only the specified references/component names.
+            kwargs (dict): Remainder of arguments to pass along to panel widget
+                constructor.
+        """
         pn.extension("katex")
         super().__init__(**kwargs)
         self.model = model
@@ -374,7 +402,11 @@ class InteractiveModelLatex(pn.custom.JSComponent):
         self.ref_list = ref_list
         self.build_latex_objs()
 
-    def build_latex_objs(self):
+    def build_latex_objs(self) -> None:
+        """Refresh the view/fill it with a panel latex pane for each individual
+        reference. This is to eventually support potential for annotations or
+        graphs in-between rows.
+        """
         ref_list = [
             getattr(self.model, ref) if isinstance(ref, str) else ref
             for ref in self.ref_list
@@ -393,6 +425,8 @@ class InteractiveModelLatex(pn.custom.JSComponent):
             show_docs=self.show_docs,
         )
 
+        # note that katex doesn't support align* in math mode, hence the $$
+        # instead of the $ ($$ is called display mode, who knew, not me)
         latex_objs = [
             pn.pane.LaTeX(
                 f"$$\\begin{{align*}}\n{obj}\\end{{align*}}$$",
@@ -404,7 +438,7 @@ class InteractiveModelLatex(pn.custom.JSComponent):
         self.latex_rows = list(range(len(latex_objs)))
         self.objects = latex_objs
 
-    def _handle_msg(self, msg):
+    def _handle_msg(self, msg: Any) -> None:
         if msg["event"] == "row_click":
             self.clicked_row = msg["data"]
             hl_ref = self.ref_list[self.clicked_row]
