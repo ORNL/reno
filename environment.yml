@@ -16,7 +16,6 @@ dependencies:
 - pytest
 - python<3.14
 - tqdm
-- ipyvuetify
 - pymc
 - ipywidgets_bokeh
 - selenium

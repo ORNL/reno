@@ -181,12 +181,16 @@ Latex equations
 
 A latex version of the equations for all of the stocks, flows, and variables can
 be viewed with the :py:func:`model.latex() <reno.model.Model.latex>` function.
-By default this outputs (when running in Jupyter) an interactive widget with the
-latex equations, and when clicking on any line, the reference name for that equation
-line is highlighted everywhere else in the other equations. (This makes it
-easier to track down where variables are used in very large systems.)
+By default this outputs either an IPyWidget or optionally an interactive Panel
+widget (when called with ``interactive=True``) with the latex equations. When in
+interactive mode, when clicking on any line, the reference name for that
+equation line is highlighted everywhere else in the other equations. (This makes
+it easier to track down where variables are used in very large systems.)
 
 To get just a string version of the latex, pass ``raw_str=True``.
+
+For the non-interactive ipywidget, highlight a component by passing it's name to
+``hl``, e.g. ``tub.latex(hl="drain")``:
 
 .. figure:: ../_static/tub_latex_example.png
    :align: center

@@ -737,47 +737,65 @@ class Model:
 
     def latex(
         self,
-        docs: bool = True,
         t: int = None,
         sample: int = 0,
-        raw_str: bool = False,
         ref_list: list[str | reno.components.Reference] = None,
+        docs: bool = True,
         debug_ops: bool = False,
-    ) -> str | reno.interactive_latex.InteractiveLatex:
-        """Get an interactive latex ipywidget listing all of the equations in system.
-        Each equation line is clickable, clicking will highlight where else in the
-        system that equation's result is being used.
+        hl: str | reno.components.Reference = None,
+        interactive: bool = False,
+        raw_str: bool = False,
+    ) -> str | reno.latex.ModelLatexIPythonWidget | reno.latex.InteractiveModelLatex:
+        """Get a latex ipywidget listing all of the equations in system, or an
+        interactive panel widget where each equation line is clickable. Clicking will
+        highlight where else in the system that equation's result is being used.
 
         Args:
-            docs (bool): Whether to include the documentation string beneath each
-                equation or not.
             t (int): If specified, show the values of every reference at the specified
                 timestep (note that stock values will be from the previous timestep)
             sample (int): Which sample (row) to show the values from if ``t`` was
                 specified.
-            raw_str (bool): Set this to True to just get the string of latex instead of
-                the interactive widget.
             ref_list (list): The set of component references/reference names to show the
                 equations for. If left None, will show all of them.
+            docs (bool): Whether to include the documentation string beneath each
+                equation or not.
             debug_ops (bool): If True, display the calculated value after every
                 operation.
+            hl (str | reno.components.Reference): A component to visually highlight, (this
+                changes the color of its equation and also any other equations where it's
+                used.)
+            interactive (bool): Return the latex as an interactive panel widget, where
+                clicking an equation will highlight everywhere that equation is used.
+            raw_str (bool): Set this to True to just get the string of latex instead of
+                the interactive widget.
         """
-        debug = False
-        if t is not None:
-            debug = True
-
-        latex_obj = reno.viz.ModelLatex(
-            self,
-            docs,
-            t=t,
-            sample=sample,
-            debug=debug,
-            ref_list=ref_list,
-            debug_ops=debug_ops,
-        )
-        if raw_str:
-            return latex_obj.latex.data
-        return latex_obj.widget
+        if not interactive:
+            latex_obj = reno.latex.ModelLatexIPythonWidget(
+                self,
+                ref_list=ref_list,
+                t=t,
+                sample=sample,
+                show_docs=docs,
+                debug_ops=debug_ops,
+            )
+            if hl is not None:
+                name = (
+                    hl.qual_name() if isinstance(hl, reno.components.Reference) else hl
+                )
+                latex_obj.widget.data = latex_obj.build_latex_str(name)
+            if raw_str:
+                return latex_obj.widget.data
+            return latex_obj.widget
+        else:
+            latex_widget = reno.latex.InteractiveModelLatex(
+                self,
+                ref_list=ref_list,
+                t=t,
+                sample=sample,
+                show_docs=docs,
+                debug_ops=debug_ops,
+            )
+            return latex_widget
 
     def plot_stocks(
         self, cols: int = None, rows: int = None, **figargs: dict

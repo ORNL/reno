@@ -11,16 +11,17 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pytensor.tensor as pt
-from IPython.display import Markdown, display
 
 import reno
+from reno.latex import (
+    latex_debug_output,
+    latex_name,
+    range_eq_latex,
+)
 from reno.utils import (
     check_for_easy_static_time_eq,
     ensure_scalar,
     is_static,
-    latex_debug_output,
-    latex_name,
-    range_eq_latex,
 )
 
 # TODO: type aliases for:
@@ -817,7 +818,11 @@ class Operation(EquationPart):
         if "t" in kwargs and "debug_ops" in kwargs and kwargs["debug_ops"]:
             latex_str = f"({latex_str})"
             latex_str = latex_debug_output(
-                self, latex_str, color="orange", style="underbrace", **kwargs
+                self,
+                latex_str,
+                color=reno.latex.DEBUG_OP_VAL_COLOR,
+                style="underbrace",
+                **kwargs,
             )
         return latex_str
 
@@ -2152,6 +2157,8 @@ class Flow(TrackedReference):
         """Display an ipython markdown with the equation latex."""
         # TODO: _repr_latex
         # https://github.com/jupyter/ngcm-tutorial/blob/master/Part-1/IPython%20Kernel/Custom%20Display%20Logic.ipynb
+        from IPython.display import Markdown, display
+
         display(Markdown(f"${self.equation()}$"))
 
     def debug_equation(self, t: int, sample: int = 0, **kwargs: dict) -> str:
@@ -2554,6 +2561,8 @@ class Stock(TrackedReference):
 
     def display(self) -> None:
         """Display a markdown with latex for inflow equations and outflow equations."""
+        from IPython.display import Markdown, display
+
         for eqn in self.equations():
             display(Markdown(f"${eqn}$"))
 

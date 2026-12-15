@@ -21,6 +21,7 @@ import warnings
 import reno.components
 import reno.diagrams
 import reno.explorer
+import reno.latex
 import reno.model
 import reno.ops
 import reno.pymc
@@ -142,6 +143,7 @@ __all__ = [
     "index",
     "inflow",
     "interpolate",
+    "latex",
     "log",
     "lt",
     "lte",
