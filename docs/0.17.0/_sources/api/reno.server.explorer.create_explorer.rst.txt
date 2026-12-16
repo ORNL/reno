@@ -1,0 +1,6 @@
+reno.server.explorer.create\_explorer
+=====================================
+
+.. currentmodule:: reno.server.explorer
+
+.. autofunction:: create_explorer

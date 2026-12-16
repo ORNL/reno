@@ -1,0 +1,37 @@
+﻿reno.latex
+==========
+
+.. automodule:: reno.latex
+
+
+
+
+
+
+
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+
+      esc_latex
+      latex_debug_output
+      latex_eqline_wrap
+      latex_eqline_wrap_doc
+      latex_eqline_wrap_doc_multiline
+      latex_name
+      latex_str_with_highlight
+      range_eq_latex
+
+
+
+
+
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom-class-template.rst
+
+      InteractiveModelLatex
+      ModelLatexIPythonWidget

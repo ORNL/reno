@@ -1,0 +1,6 @@
+reno.latex.latex\_str\_with\_highlight
+======================================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: latex_str_with_highlight

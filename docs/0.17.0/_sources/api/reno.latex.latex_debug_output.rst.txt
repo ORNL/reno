@@ -1,0 +1,6 @@
+reno.latex.latex\_debug\_output
+===============================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: latex_debug_output

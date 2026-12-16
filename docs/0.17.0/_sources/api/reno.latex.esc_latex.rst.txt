@@ -1,0 +1,6 @@
+reno.latex.esc\_latex
+=====================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: esc_latex

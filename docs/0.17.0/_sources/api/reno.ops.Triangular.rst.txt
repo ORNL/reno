@@ -1,0 +1,51 @@
+reno.ops.Triangular
+===================
+
+.. currentmodule:: reno.ops
+
+.. autoclass:: Triangular
+   :members:
+   :special-members:
+   :show-inheritance:
+   :inherited-members:
+
+
+
+
+   .. rubric:: Methods
+
+   .. autosummary::
+
+      ~Triangular.__init__
+      ~Triangular.astype
+      ~Triangular.clean_part_repr
+      ~Triangular.clip
+      ~Triangular.equal
+      ~Triangular.eval
+      ~Triangular.find_parts_of_type
+      ~Triangular.get_shape
+      ~Triangular.get_type
+      ~Triangular.is_static
+      ~Triangular.latex
+      ~Triangular.mean
+      ~Triangular.not_equal
+      ~Triangular.op_latex
+      ~Triangular.populate
+      ~Triangular.pt
+      ~Triangular.pt_str
+      ~Triangular.seek_refs
+      ~Triangular.series_max
+      ~Triangular.series_min
+      ~Triangular.sum
+
+
+
+
+
+   .. rubric:: Attributes
+
+   .. autosummary::
+
+      ~Triangular.dtype
+      ~Triangular.shape
+      ~Triangular.timeseries

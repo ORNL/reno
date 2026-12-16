@@ -1,0 +1,6 @@
+reno.latex.range\_eq\_latex
+===========================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: range_eq_latex

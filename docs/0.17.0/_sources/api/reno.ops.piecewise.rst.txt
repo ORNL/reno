@@ -1,0 +1,58 @@
+reno.ops.piecewise
+==================
+
+.. currentmodule:: reno.ops
+
+.. autoclass:: piecewise
+   :members:
+   :special-members:
+   :show-inheritance:
+   :inherited-members:
+
+
+
+
+   .. rubric:: Methods
+
+   .. autosummary::
+
+      ~piecewise.__init__
+      ~piecewise.astype
+      ~piecewise.clip
+      ~piecewise.equal
+      ~piecewise.eval
+      ~piecewise.eval_condition
+      ~piecewise.find_parts_of_type
+      ~piecewise.get_shape
+      ~piecewise.get_type
+      ~piecewise.is_static
+      ~piecewise.latex
+      ~piecewise.mean
+      ~piecewise.not_equal
+      ~piecewise.op_eval
+      ~piecewise.op_latex
+      ~piecewise.op_repr
+      ~piecewise.op_types
+      ~piecewise.parse
+      ~piecewise.pt
+      ~piecewise.pt_condition
+      ~piecewise.pt_condition_str
+      ~piecewise.pt_str
+      ~piecewise.seek_refs
+      ~piecewise.series_max
+      ~piecewise.series_min
+      ~piecewise.sum
+
+
+
+
+
+   .. rubric:: Attributes
+
+   .. autosummary::
+
+      ~piecewise.OP_REPR
+      ~piecewise.dtype
+      ~piecewise.shape
+      ~piecewise.timeseries
+      ~piecewise.non_repr_part_indices

@@ -1,0 +1,72 @@
+reno.latex.InteractiveModelLatex
+================================
+
+.. currentmodule:: reno.latex
+
+.. autoclass:: InteractiveModelLatex
+   :members:
+   :special-members:
+   :show-inheritance:
+   :inherited-members:
+
+
+
+
+   .. rubric:: Methods
+
+   .. autosummary::
+
+      ~InteractiveModelLatex.__init__
+      ~InteractiveModelLatex.build_latex_objs
+      ~InteractiveModelLatex.clone
+      ~InteractiveModelLatex.controls
+      ~InteractiveModelLatex.embed
+      ~InteractiveModelLatex.get_root
+      ~InteractiveModelLatex.jscallback
+      ~InteractiveModelLatex.jslink
+      ~InteractiveModelLatex.link
+      ~InteractiveModelLatex.on_event
+      ~InteractiveModelLatex.on_msg
+      ~InteractiveModelLatex.save
+      ~InteractiveModelLatex.select
+      ~InteractiveModelLatex.servable
+      ~InteractiveModelLatex.server_doc
+      ~InteractiveModelLatex.show
+
+
+
+
+
+   .. rubric:: Attributes
+
+   .. autosummary::
+
+      ~InteractiveModelLatex.align
+      ~InteractiveModelLatex.aspect_ratio
+      ~InteractiveModelLatex.clicked_row
+      ~InteractiveModelLatex.css_classes
+      ~InteractiveModelLatex.debug_ops
+      ~InteractiveModelLatex.design
+      ~InteractiveModelLatex.height
+      ~InteractiveModelLatex.height_policy
+      ~InteractiveModelLatex.hl_name
+      ~InteractiveModelLatex.latex_rows
+      ~InteractiveModelLatex.loading
+      ~InteractiveModelLatex.margin
+      ~InteractiveModelLatex.max_height
+      ~InteractiveModelLatex.max_width
+      ~InteractiveModelLatex.min_height
+      ~InteractiveModelLatex.min_width
+      ~InteractiveModelLatex.name
+      ~InteractiveModelLatex.objects
+      ~InteractiveModelLatex.param
+      ~InteractiveModelLatex.sample
+      ~InteractiveModelLatex.show_docs
+      ~InteractiveModelLatex.sizing_mode
+      ~InteractiveModelLatex.styles
+      ~InteractiveModelLatex.stylesheets
+      ~InteractiveModelLatex.t
+      ~InteractiveModelLatex.tags
+      ~InteractiveModelLatex.visible
+      ~InteractiveModelLatex.width
+      ~InteractiveModelLatex.width_policy

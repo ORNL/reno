@@ -1,0 +1,30 @@
+reno.latex.ModelLatexIPythonWidget
+==================================
+
+.. currentmodule:: reno.latex
+
+.. autoclass:: ModelLatexIPythonWidget
+   :members:
+   :special-members:
+   :show-inheritance:
+   :inherited-members:
+
+
+
+
+   .. rubric:: Methods
+
+   .. autosummary::
+
+      ~ModelLatexIPythonWidget.__init__
+      ~ModelLatexIPythonWidget.build_latex_str
+
+
+
+
+
+   .. rubric:: Attributes
+
+   .. autosummary::
+
+      ~ModelLatexIPythonWidget.widget

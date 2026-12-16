@@ -1,0 +1,6 @@
+reno.ops.Piecewise
+==================
+
+.. currentmodule:: reno.ops
+
+.. autofunction:: Piecewise

@@ -1,0 +1,6 @@
+reno.server.explorer.main
+=========================
+
+.. currentmodule:: reno.server.explorer
+
+.. autofunction:: main

@@ -8,12 +8,12 @@ API Reference
 
     reno.components
     reno.diagrams
-    reno.explorer
-    reno.interactive_latex
+    reno.server.explorer
+    reno.server.tab_exporter
+    reno.latex
     reno.model
     reno.ops
     reno.parser
     reno.pymc
-    reno.tab_exporter
     reno.utils
     reno.viz

@@ -1,0 +1,6 @@
+reno.latex.latex\_eqline\_wrap
+==============================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: latex_eqline_wrap

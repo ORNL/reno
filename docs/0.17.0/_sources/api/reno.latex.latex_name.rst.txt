@@ -1,0 +1,6 @@
+reno.latex.latex\_name
+======================
+
+.. currentmodule:: reno.latex
+
+.. autofunction:: latex_name
