@@ -57,14 +57,13 @@ the model to instantiated :ref:`components <Components>`.
 
 .. code-block:: python
 
-   t = reno.TimeRef()  # TimeRefs are variables that always equal current timestep
-
    # make a user-controllable variable for flow rate
    tub.faucet_flow_rate = reno.Variable(6.0)
 
    # make in and out flows
    tub.faucet = reno.Flow(tub.faucet_flow_rate)
-   tub.drain = reno.Flow(reno.sin(t) * 2 + 4)
+   tub.drain = reno.Flow(reno.sin(tub.t) * 2 + 4)
+   # note that `model.t` is a `TimeRef` that refers to current model timestep
 
    # make a stock to represent the accumulation of water
    tub.water_level = reno.Stock()
@@ -133,9 +132,9 @@ also be found in the `tub notebook<https://github.com/ORNL/reno/blob/main/notebo
 
     import reno
 
-    t = reno.TimeRef()
     tub = reno.Model("tub", doc="Model the amount of water in a bathtub based on a drain and faucet rate")
     with tub:
+        t = tub.t
         faucet, drain = reno.Flow(), reno.Flow()
         water_level = reno.Stock()
 
@@ -145,7 +144,7 @@ also be found in the `tub notebook<https://github.com/ORNL/reno/blob/main/notebo
 
         # the faucet should be some waterflow amount until the faucet is turned
         # off, so we use a piecewise operation to make a conditional based on time
-        faucet.eq = reno.Piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
+        faucet.eq = reno.piecewise([5, 0], [t < faucet_off_time, t >= faucet_off_time])
 
         drain.eq = reno.sin(t) + 2
         # the drain can't move negative water, and can't drain more than exists
@@ -182,12 +181,16 @@ Latex equations
 
 A latex version of the equations for all of the stocks, flows, and variables can
 be viewed with the :py:func:`model.latex() <reno.model.Model.latex>` function.
-By default this outputs (when running in Jupyter) an interactive widget with the
-latex equations, and when clicking on any line, the reference name for that equation
-line is highlighted everywhere else in the other equations. (This makes it
-easier to track down where variables are used in very large systems.)
+By default this outputs either an IPyWidget or optionally an interactive Panel
+widget (when called with ``interactive=True``) with the latex equations. When in
+interactive mode, when clicking on any line, the reference name for that
+equation line is highlighted everywhere else in the other equations. (This makes
+it easier to track down where variables are used in very large systems.)
 
 To get just a string version of the latex, pass ``raw_str=True``.
+
+For the non-interactive ipywidget, highlight a component by passing it's name to
+``hl``, e.g. ``tub.latex(hl="drain")``:
 
 .. figure:: ../_static/tub_latex_example.png
    :align: center

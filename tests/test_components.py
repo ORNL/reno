@@ -3,8 +3,10 @@
 import pytest
 
 from reno import ops, utils
-from reno.components import Flow, Metric, Piecewise, Scalar, Stock, TimeRef, Variable
+from reno.components import Flow, Metric, Scalar, Stock, TimeRef, Variable
 from reno.model import Model
+
+import reno as r
 
 
 @pytest.mark.parametrize(
@@ -382,12 +384,14 @@ def test_dtype_otf_config_diff_type():
 def test_piecewise_shape_multidim_eq():
     """Piecewise dimensions of multidim equations should be multidim"""
     v0 = Variable(0)
-    assert Piecewise([0, 5], [v0 < 2, v0 >= 2]).shape == 1
-    assert Piecewise([[0, 0, 0, 0], 5], [v0 < 2, v0 >= 2]).shape == 4
-    assert Piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).shape == 4
+    # NOTE: Piecewise instead of piecewise intentional to make sure
+    # deprecation warning working
+    assert r.Piecewise([0, 5], [v0 < 2, v0 >= 2]).shape == 1
+    assert r.Piecewise([[0, 0, 0, 0], 5], [v0 < 2, v0 >= 2]).shape == 4
+    assert r.Piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).shape == 4
 
     assert (
-        Piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).eval() == [0, 0, 0, 0]
+        r.piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).eval() == [0, 0, 0, 0]
     ).all()
 
 
@@ -395,11 +399,11 @@ def test_piecewise_shape_multidim_condition():
     """Piecewise dimensions of multidim conditions should be multidim"""
     v0 = Variable([0, 1, 2, 3])
     assert (v0 < 2).shape == 4
-    assert Piecewise([0, 5], [v0 < 2, v0 >= 2]).shape == 4
-    assert Piecewise([[0, 0, 0, 0], 5], [v0 < 2, v0 >= 2]).shape == 4
-    assert Piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).shape == 4
+    assert r.piecewise([0, 5], [v0 < 2, v0 >= 2]).shape == 4
+    assert r.piecewise([[0, 0, 0, 0], 5], [v0 < 2, v0 >= 2]).shape == 4
+    assert r.piecewise([Variable(0, dim=4), 5], [v0 < 2, v0 >= 2]).shape == 4
 
-    assert (Piecewise([0, 5], [v0 < 2, v0 >= 2]).eval() == [0, 0, 5, 5]).all()
+    assert (r.piecewise([0, 5], [v0 < 2, v0 >= 2]).eval() == [0, 0, 5, 5]).all()
 
 
 def test_multidim_piecewise():
@@ -408,7 +412,7 @@ def test_multidim_piecewise():
 
     m = Model()
     m.v0 = Variable([0, 1, 2, 3])
-    m.v1 = Variable(Piecewise([0, 5], [m.v0 < 2, m.v0 >= 2]))
+    m.v1 = Variable(r.piecewise([0, 5], [m.v0 < 2, m.v0 >= 2]))
     ds = m(n=1, steps=1)
     assert (ds.v1.values == [[0, 0, 5, 5]]).all()
 
@@ -419,7 +423,7 @@ def test_multidim_piecewise_timeseries():
     t = TimeRef()
     m.v0 = Variable([0, 1, 2, 3])
     m.v1 = Variable(m.v0 + t)
-    m.v2 = Variable(Piecewise([0, 5], [m.v1 < 3, m.v1 >= 3]))
+    m.v2 = Variable(r.piecewise([0, 5], [m.v1 < 3, m.v1 >= 3]))
 
     ds = m(1, 3)
     assert (ds.v2.values == [[[0, 0, 0, 5], [0, 0, 5, 5], [0, 5, 5, 5]]]).all()
@@ -434,7 +438,7 @@ def test_multidim_piecewise_assignment():
     m.v1_b = Variable(ops.List([[0, 1], [4, 5]]))
     m.v1 = Variable(m.v1_b + t)
 
-    m.v2 = Variable(Piecewise([0, m.v0], [m.v1 < 5, m.v1 >= 5]))
+    m.v2 = Variable(r.piecewise([0, m.v0], [m.v1 < 5, m.v1 >= 5]))
 
     ds = m(2, 2)
 
@@ -446,8 +450,8 @@ def test_nested_piecewise_statics():
     m = Model()
     m.v0 = Variable(ops.List([0, 1, 2, 3, 4]))
     m.v1 = Variable(
-        Piecewise(
-            [0, Piecewise([1, 2], [m.v0 < 3, m.v0 >= 3])],
+        r.piecewise(
+            [0, r.piecewise([1, 2], [m.v0 < 3, m.v0 >= 3])],
             [m.v0 < 1, m.v0 >= 1],
         )
     )

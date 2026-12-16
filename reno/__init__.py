@@ -20,7 +20,7 @@ import warnings
 
 import reno.components
 import reno.diagrams
-import reno.explorer
+import reno.latex
 import reno.model
 import reno.ops
 import reno.pymc
@@ -31,7 +31,6 @@ from reno.components import (
     Flow,
     Function,
     Metric,
-    Piecewise,
     Scalar,
     Stock,
     TimeRef,
@@ -45,6 +44,7 @@ from reno.ops import (
     List,
     Normal,
     Observation,
+    Piecewise,
     Triangular,
     Uniform,
     abs,
@@ -78,6 +78,7 @@ from reno.ops import (
     nonzero,
     orient_timeseries,
     outflows,
+    piecewise,
     pow,
     pulse,
     repeated_pulse,
@@ -99,7 +100,7 @@ from reno.viz import (
 
 warnings.simplefilter("always", RuntimeWarning)
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 __all__ = [
     "Bernoulli",
@@ -134,13 +135,13 @@ __all__ = [
     "diff",
     "div",
     "eq",
-    "explorer",
     "gt",
     "gte",
     "ifelse",
     "index",
     "inflow",
     "interpolate",
+    "latex",
     "log",
     "lt",
     "lte",
@@ -156,6 +157,7 @@ __all__ = [
     "ops",
     "orient_timeseries",
     "outflows",
+    "piecewise",
     "plot_refs",
     "plot_refs_single_axis",
     "plot_trace_refs",

@@ -163,8 +163,17 @@ class Model:
         """Running a sample will track the current index here, specifically so that list distributions
         can determine which value to return."""
 
+        self._timeref: reno.components.TimeRef = None
+
         if Model.get_context() is not None:
             Model.get_context()._unnamed_references.append(self)
+
+    @property
+    def t(self) -> reno.components.TimeRef:
+        """Access an equation reference to the current simulation timestep."""
+        if self._timeref is None:
+            self._timeref = reno.components.TimeRef()
+        return self._timeref
 
     @property
     def groups(self) -> dict[str, reno.components.TrackedReference]:
@@ -234,7 +243,7 @@ class Model:
         """
         return name.endswith("_0") and hasattr(self, name.removesuffix("_0"))
 
-    def __setattr__(self, name: str, value: Any) -> None:
+    def __setattr__(self, name: str, value: Any) -> None:  # noqa: C901
         # It's easy to accidentally overwrite a reference with its equation (if
         # you forget to do `ref.eq`). Check for this behavior by checking to see
         # if the name being set _already exists_ and is a Flow/Variable, and
@@ -246,6 +255,26 @@ class Model:
             warnings.warn(
                 f"Reassigning entire model reference `{name}` with an equation, did you mean to instead assign the reference's equation, e.g. `{name}.eq = ...`?",
                 RuntimeWarning,
+            )
+
+        # if you accidentally try to overwrite an existing class attribute with a
+        # component, disallow
+        # if hasattr(self, name) and isinstance(value, reno.components.EquationPart) and not isinstance(getattr(self, name), reno.components.EquationPart):
+        # and name not in [comp.name for comp in self.stocks + self.flows + self.vars + self.metrics]
+        if (
+            hasattr(self, name)
+            and isinstance(value, reno.components.EquationPart)
+            and not self._is_init_ref(name)
+            and name
+            not in [
+                comp.name
+                for comp in self.stocks + self.flows + self.vars + self.metrics
+            ]
+            and not isinstance(getattr(self, name), reno.components.EquationPart)
+            and name not in ["_timeref"]  # have to allow this class to set some stuff
+        ):
+            raise AttributeError(
+                f"Overriding a class attribute '{name}' with a reno component. Use a different name to avoid breaking things on the model.",
             )
 
         # Any refs/metrics/models assigned as an attribute should also be added
@@ -269,7 +298,9 @@ class Model:
 
         # allow more ""organic"" assigning of init values with `my_model.my_stock_0 = 5`
         if self._is_init_ref(name):
-            getattr(self, name.removesuffix("_0")).init = value
+            getattr(self, name.removesuffix("_0")).init = reno.utils.ensure_scalar(
+                value
+            )
             return
 
         # Use the reference's name as its label in visual displays unless
@@ -706,47 +737,65 @@ class Model:
 
     def latex(
         self,
-        docs: bool = True,
         t: int = None,
         sample: int = 0,
-        raw_str: bool = False,
         ref_list: list[str | reno.components.Reference] = None,
+        docs: bool = True,
         debug_ops: bool = False,
-    ) -> str | reno.interactive_latex.InteractiveLatex:
-        """Get an interactive latex ipywidget listing all of the equations in system.
-        Each equation line is clickable, clicking will highlight where else in the
-        system that equation's result is being used.
+        hl: str | reno.components.Reference = None,
+        interactive: bool = False,
+        raw_str: bool = False,
+    ) -> str | reno.latex.ModelLatexIPythonWidget | reno.latex.InteractiveModelLatex:
+        """Get a latex ipywidget listing all of the equations in system, or an
+        interactive panel widget where each equation line is clickable. Clicking will
+        highlight where else in the system that equation's result is being used.
 
         Args:
-            docs (bool): Whether to include the documentation string beneath each
-                equation or not.
             t (int): If specified, show the values of every reference at the specified
                 timestep (note that stock values will be from the previous timestep)
             sample (int): Which sample (row) to show the values from if ``t`` was
                 specified.
-            raw_str (bool): Set this to True to just get the string of latex instead of
-                the interactive widget.
             ref_list (list): The set of component references/reference names to show the
                 equations for. If left None, will show all of them.
+            docs (bool): Whether to include the documentation string beneath each
+                equation or not.
             debug_ops (bool): If True, display the calculated value after every
                 operation.
+            hl (str | reno.components.Reference): A component to visually highlight, (this
+                changes the color of its equation and also any other equations where it's
+                used.)
+            interactive (bool): Return the latex as an interactive panel widget, where
+                clicking an equation will highlight everywhere that equation is used.
+            raw_str (bool): Set this to True to just get the string of latex instead of
+                the interactive widget.
         """
-        debug = False
-        if t is not None:
-            debug = True
-
-        latex_obj = reno.viz.ModelLatex(
-            self,
-            docs,
-            t=t,
-            sample=sample,
-            debug=debug,
-            ref_list=ref_list,
-            debug_ops=debug_ops,
-        )
-        if raw_str:
-            return latex_obj.latex.data
-        return latex_obj.widget
+        if not interactive:
+            latex_obj = reno.latex.ModelLatexIPythonWidget(
+                self,
+                ref_list=ref_list,
+                t=t,
+                sample=sample,
+                show_docs=docs,
+                debug_ops=debug_ops,
+            )
+            if hl is not None:
+                name = (
+                    hl.qual_name() if isinstance(hl, reno.components.Reference) else hl
+                )
+                latex_obj.widget.data = latex_obj.build_latex_str(name)
+            if raw_str:
+                return latex_obj.widget.data
+            return latex_obj.widget
+        else:
+            latex_widget = reno.latex.InteractiveModelLatex(
+                self,
+                ref_list=ref_list,
+                t=t,
+                sample=sample,
+                show_docs=docs,
+                debug_ops=debug_ops,
+            )
+            return latex_widget
 
     def plot_stocks(
         self, cols: int = None, rows: int = None, **figargs: dict

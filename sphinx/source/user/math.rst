@@ -152,9 +152,8 @@ with 0's.
 .. code-block:: python
 
     >>> m = reno.Model()
-    >>> t = reno.TimeRef()
     >>> with m:
-    >>>     increase_over_time = reno.Variable(t + 2)
+    >>>     increase_over_time = reno.Variable(m.t + 2)
     >>>     total_accumulation = reno.Variable(increase_over_time.timeseries.sum())
     >>> results = m()
 
@@ -223,7 +222,7 @@ set of hidden sub-components or are based on other Reno operations in order to
 run some more complex process. A simple example of this would be the
 :py:class:`reno.ops.pulse` operation, which returns a 1 for a specified number
 of timesteps at a specified start time, and 0 at any other timestep. To achieve
-this, it uses a ``Piecewise`` component rather than directly defining a
+this, it uses a ``piecewise`` operation rather than directly defining a
 numpy/pytensor operation.
 
 More complex examples include higher order material delays such as

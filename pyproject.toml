@@ -39,10 +39,11 @@ line-length = 88
 lint.flake8-annotations.mypy-init-return = true  # don't require return type annotation on init
 
 [tool.ruff.lint.per-file-ignores]
-"reno/explorer_rest_api.py" = ["D415", "D102", "RUF015"]
 "ops.py" = ["D102", "D105", "D107"]
 "reno/__init__.py" = ["F401"]
-"reno/explorer.py" = ["D107", "D417", "PTH123"]
+"reno/server/__init__.py" = ["F401"]
+"reno/server/explorer.py" = ["D107", "D417", "PTH123"]
+"reno/server/explorer_rest_api.py" = ["D415", "D102", "RUF015"]
 
 
 # [tool.isort]
@@ -74,10 +75,7 @@ lint.flake8-annotations.mypy-init-return = true  # don't require return type ann
 #
 
 [tool.setuptools]
-packages = ["reno", "reno.examples"]
-
-[tool.setuptools.package-data]
-reno = ["res/*.vue", "res/*.js"]
+packages = ["reno", "reno.examples", "reno.server"]
 
 [tool.setuptools.dynamic]
 version = {attr = "reno.__version__"}
@@ -95,7 +93,6 @@ dependencies = [
     "arviz",  # arviz 1.0 and up doesn't support below python 3.12
     "matplotlib",
     "selenium",
-    "ipyvuetify",
     "graphviz"
 ]
 requires-python = ">=3.12"
@@ -127,4 +124,4 @@ Issues = "https://github.com/ORNL/reno/issues"
 Documentation = "https://ornl.github.io/reno/stable"
 
 [project.scripts]
-reno = "reno.explorer:main"
+reno = "reno.server.explorer:main"

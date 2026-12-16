@@ -5,6 +5,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.17.0] - 2026-12-15
+
+### Added
+
+* A `.t` property on `Model` to get a `TimeRef` instance. This removes the need
+  to separately define an instance beforehand
+
+
+### Changed
+
+* The previous `Piecewise` component was moved to a `piecewise` op. A
+  deprecation warning remains for use of the `Piecewise` component for the next
+  couple versions
+* `model.latex()` to output an IPywidget by default, with an optional
+  `interactive=True` flag to output an interactive Panel widget instead
+* Moved explorer and related code into a `server` submodule
+
+### Fixed
+
+* Scan signature deprecation warning from PyMC
+* Numpy eval of `DiscreteUniform` op not matching PyMC's
+* Incorrectly escaped docstrings in `.latex()` output, as well as multi-line output
+* `plot_refs` plotting incorrectly since serial sampling was introduced
+
+
+### Removed
+
+* `ipyvuetify` dependency. The interactive latex component is now implemented
+  via a Panel custom component
+
+
+
+
+
 ## [0.16.0] - 2026-11-15
 
 ### Added
